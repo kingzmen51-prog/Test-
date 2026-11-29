@@ -1,0 +1,2215 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000084"><Properties><string name="Name">Workspace</string></Properties><Item class="Folder" referent="RBX00000083"><Properties><string name="Name">Map</string></Properties><Item class="Part" referent="RBX00000023"><Properties><string name="Name">Ground</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>0</X><Y>-2</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>900</X><Y>4</Y><Z>900</Z></Vector3><Color3uint8 name="Color3uint8">4283060322</Color3uint8><token name="Material">816</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000024"><Properties><string name="Name">BoundaryWall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>450</X><Y>100</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>6</X><Y>200</Y><Z>900</Z></Vector3><Color3uint8 name="Color3uint8">4282140255</Color3uint8><token name="Material">816</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000025"><Properties><string name="Name">BoundaryWall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-450</X><Y>100</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>6</X><Y>200</Y><Z>900</Z></Vector3><Color3uint8 name="Color3uint8">4282140255</Color3uint8><token name="Material">816</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000026"><Properties><string name="Name">BoundaryWall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>0</X><Y>100</Y><Z>450</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>900</X><Y>200</Y><Z>6</Z></Vector3><Color3uint8 name="Color3uint8">4282140255</Color3uint8><token name="Material">816</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000027"><Properties><string name="Name">BoundaryWall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>0</X><Y>100</Y><Z>-450</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>900</X><Y>200</Y><Z>6</Z></Vector3><Color3uint8 name="Color3uint8">4282140255</Color3uint8><token name="Material">816</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000028"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-140.934</X><Y>43.3132</Y><Z>-279.321</Z><R00>0.609441</R00><R01>0</R01><R02>0.792832</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.792832</R20><R21>0</R21><R22>0.609441</R22></CoordinateFrame><Vector3 name="size"><X>36.8299</X><Y>86.6264</Y><Z>18.318</Z></Vector3><Color3uint8 name="Color3uint8">4283720322</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000029"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-228.241</X><Y>44.1852</Y><Z>-331.242</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>29.3815</X><Y>88.3704</Y><Z>23.7012</Z></Vector3><Color3uint8 name="Color3uint8">4284510356</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000002A"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>357.96</X><Y>46.1686</Y><Z>104.501</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>34.6559</X><Y>92.3373</Y><Z>17.9796</Z></Vector3><Color3uint8 name="Color3uint8">4284510356</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000002B"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>45.3319</X><Y>45.3275</Y><Z>-293.46</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>29.4124</X><Y>90.6551</Y><Z>33.3019</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000002C"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-317.555</X><Y>53.4464</Y><Z>56.9635</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>22.0119</X><Y>106.893</Y><Z>19.1178</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000002D"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>221.783</X><Y>26.7845</Y><Z>-27.5185</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>45.5501</X><Y>53.5691</Y><Z>27.5706</Z></Vector3><Color3uint8 name="Color3uint8">4285430944</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000002E"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-334.516</X><Y>38.308</Y><Z>-159.801</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>31.8437</X><Y>76.6159</Y><Z>26.9912</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000002F"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>9.54626</X><Y>36.7477</Y><Z>-268.03</Z><R00>0.361439</R00><R01>0</R01><R02>0.932396</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.932396</R20><R21>0</R21><R22>0.361439</R22></CoordinateFrame><Vector3 name="size"><X>26.9458</X><Y>73.4953</Y><Z>45.8646</Z></Vector3><Color3uint8 name="Color3uint8">4284510356</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000030"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>231.275</X><Y>41.0588</Y><Z>254.683</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>26.8839</X><Y>82.1176</Y><Z>27.2057</Z></Vector3><Color3uint8 name="Color3uint8">4286614700</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000031"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>355.745</X><Y>52.8358</Y><Z>-20.7213</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>37.2529</X><Y>105.672</Y><Z>17.9414</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000032"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-172.324</X><Y>39.0475</Y><Z>-91.3668</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>37.3969</X><Y>78.095</Y><Z>16.722</Z></Vector3><Color3uint8 name="Color3uint8">4285430944</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000033"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-352.836</X><Y>34.9796</Y><Z>214.586</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>20.1389</X><Y>69.9592</Y><Z>23.9237</Z></Vector3><Color3uint8 name="Color3uint8">4286614700</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000034"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-78.6846</X><Y>44.1376</Y><Z>-177.729</Z><R00>0.021256</R00><R01>0</R01><R02>0.999774</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.999774</R20><R21>0</R21><R22>0.021256</R22></CoordinateFrame><Vector3 name="size"><X>20.3816</X><Y>88.2752</Y><Z>29.7767</Z></Vector3><Color3uint8 name="Color3uint8">4286614700</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000035"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>307.354</X><Y>25.8375</Y><Z>366.185</Z><R00>0.99982</R00><R01>0</R01><R02>0.018947</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.018947</R20><R21>0</R21><R22>0.99982</R22></CoordinateFrame><Vector3 name="size"><X>20.8295</X><Y>51.675</Y><Z>21.639</Z></Vector3><Color3uint8 name="Color3uint8">4285430944</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000036"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-254.126</X><Y>47.5642</Y><Z>-174.455</Z><R00>0.073607</R00><R01>0</R01><R02>0.997287</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.997287</R20><R21>0</R21><R22>0.073607</R22></CoordinateFrame><Vector3 name="size"><X>20.6616</X><Y>95.1284</Y><Z>33.1069</Z></Vector3><Color3uint8 name="Color3uint8">4283720322</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000037"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>287.362</X><Y>38.757</Y><Z>360.179</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>36.9589</X><Y>77.514</Y><Z>39.6731</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000038"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-84.704</X><Y>69.1184</Y><Z>-14.7817</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>28.8142</X><Y>138.237</Y><Z>22.0995</Z></Vector3><Color3uint8 name="Color3uint8">4286614700</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000039"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>80.5818</X><Y>67.0646</Y><Z>-318.096</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>34.1371</X><Y>134.129</Y><Z>33.1718</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000003A"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>91.2552</X><Y>33.4394</Y><Z>-281.16</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>24.0722</X><Y>66.8788</Y><Z>27.1165</Z></Vector3><Color3uint8 name="Color3uint8">4284510356</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000003B"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>394.482</X><Y>18.3758</Y><Z>-27.2084</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>31.4827</X><Y>36.7516</Y><Z>18.7483</Z></Vector3><Color3uint8 name="Color3uint8">4283720322</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000003C"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>263.084</X><Y>42.8748</Y><Z>-270.849</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>16.7391</X><Y>85.7496</Y><Z>46.4315</Z></Vector3><Color3uint8 name="Color3uint8">4285430944</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000003D"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>206.514</X><Y>61.1132</Y><Z>-161.528</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>36.5733</X><Y>122.226</Y><Z>18.9123</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000003E"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-115.443</X><Y>49.0954</Y><Z>-221.766</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>33.3301</X><Y>98.1908</Y><Z>32.0863</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000003F"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>244.863</X><Y>42.2642</Y><Z>254.666</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>39.6759</X><Y>84.5285</Y><Z>23.2557</Z></Vector3><Color3uint8 name="Color3uint8">4283720322</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000040"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>232.091</X><Y>32.2962</Y><Z>-22.208</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>22.1966</X><Y>64.5923</Y><Z>35.3644</Z></Vector3><Color3uint8 name="Color3uint8">4283720322</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000041"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-335.569</X><Y>40.2526</Y><Z>-318.274</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>31.0426</X><Y>80.5051</Y><Z>26.8076</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000042"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>327.359</X><Y>19.3945</Y><Z>-124.794</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>36.5803</X><Y>38.7889</Y><Z>42.7088</Z></Vector3><Color3uint8 name="Color3uint8">4286614700</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000043"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-17.5738</X><Y>58.5474</Y><Z>-257.183</Z><R00>0.746819</R00><R01>0</R01><R02>0.665028</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.665028</R20><R21>0</R21><R22>0.746819</R22></CoordinateFrame><Vector3 name="size"><X>41.2523</X><Y>117.095</Y><Z>26.6406</Z></Vector3><Color3uint8 name="Color3uint8">4286614700</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000044"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>357.438</X><Y>21.1912</Y><Z>179.839</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>21.4401</X><Y>42.3823</Y><Z>20.0652</Z></Vector3><Color3uint8 name="Color3uint8">4286614700</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000045"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>89.2587</X><Y>21.465</Y><Z>76.6962</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>31.1794</X><Y>42.9299</Y><Z>45.999</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000046"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>239.486</X><Y>20.5069</Y><Z>181.096</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>19.2887</X><Y>41.0138</Y><Z>39.9839</Z></Vector3><Color3uint8 name="Color3uint8">4285430944</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000047"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-377.605</X><Y>31.2444</Y><Z>-229.776</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>32.0372</X><Y>62.4888</Y><Z>40.4378</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000048"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-351.276</X><Y>59.3652</Y><Z>191.938</Z><R00>0.78955</R00><R01>0</R01><R02>0.613687</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.613687</R20><R21>0</R21><R22>0.78955</R22></CoordinateFrame><Vector3 name="size"><X>44.7265</X><Y>118.73</Y><Z>37.1992</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000049"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-295.389</X><Y>57.1491</Y><Z>-278.531</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>32.3375</X><Y>114.298</Y><Z>43.9298</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000004A"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-262.123</X><Y>31.244</Y><Z>-21.2057</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>39.2062</X><Y>62.4879</Y><Z>33.8072</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000004B"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>227.418</X><Y>28.4227</Y><Z>-315.112</Z><R00>0.698487</R00><R01>0</R01><R02>0.715623</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.715623</R20><R21>0</R21><R22>0.698487</R22></CoordinateFrame><Vector3 name="size"><X>33.9295</X><Y>56.8455</Y><Z>23.9518</Z></Vector3><Color3uint8 name="Color3uint8">4284510356</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000004C"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-377.707</X><Y>68.4682</Y><Z>315.21</Z><R00>0.693471</R00><R01>0</R01><R02>0.720485</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.720485</R20><R21>0</R21><R22>0.693471</R22></CoordinateFrame><Vector3 name="size"><X>18.0278</X><Y>136.936</Y><Z>26.4196</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000004D"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-178.252</X><Y>26.7402</Y><Z>6.52492</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>41.8356</X><Y>53.4804</Y><Z>32.2481</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000004E"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>338.227</X><Y>36.4566</Y><Z>314.204</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>22.4828</X><Y>72.9133</Y><Z>30.3209</Z></Vector3><Color3uint8 name="Color3uint8">4286614700</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000004F"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>136.924</X><Y>19.5351</Y><Z>-57.3291</Z><R00>0.094883</R00><R01>0</R01><R02>0.995488</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.995488</R20><R21>0</R21><R22>0.094883</R22></CoordinateFrame><Vector3 name="size"><X>22.8061</X><Y>39.0702</Y><Z>25.689</Z></Vector3><Color3uint8 name="Color3uint8">4285430944</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000050"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>128.205</X><Y>25.1263</Y><Z>-285.617</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>44.2507</X><Y>50.2526</Y><Z>46.9614</Z></Vector3><Color3uint8 name="Color3uint8">4284510356</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000051"><Properties><string name="Name">Building</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-269.764</X><Y>69.6592</Y><Z>134.266</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>23.1588</X><Y>139.318</Y><Z>38.6024</Z></Vector3><Color3uint8 name="Color3uint8">4286614700</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000052"><Properties><string name="Name">Wall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-114.708</X><Y>23.4786</Y><Z>-326.245</Z><R00>0.185967</R00><R01>0</R01><R02>0.982556</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.982556</R20><R21>0</R21><R22>0.185967</R22></CoordinateFrame><Vector3 name="size"><X>4</X><Y>46.9572</Y><Z>58.5889</Z></Vector3><Color3uint8 name="Color3uint8">4286614700</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000053"><Properties><string name="Name">Wall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-385.534</X><Y>31.2178</Y><Z>-134.802</Z><R00>0.93781</R00><R01>0</R01><R02>0.347148</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.347148</R20><R21>0</R21><R22>0.93781</R22></CoordinateFrame><Vector3 name="size"><X>4</X><Y>62.4356</Y><Z>68.1744</Z></Vector3><Color3uint8 name="Color3uint8">4284510356</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000054"><Properties><string name="Name">Wall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>334.839</X><Y>38.7918</Y><Z>-217.157</Z><R00>0.992276</R00><R01>0</R01><R02>0.12405</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.12405</R20><R21>0</R21><R22>0.992276</R22></CoordinateFrame><Vector3 name="size"><X>4</X><Y>77.5835</Y><Z>44.6234</Z></Vector3><Color3uint8 name="Color3uint8">4283720322</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000055"><Properties><string name="Name">Wall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>223.198</X><Y>16.3867</Y><Z>-183.643</Z><R00>0.291193</R00><R01>0</R01><R02>0.956664</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.956664</R20><R21>0</R21><R22>0.291193</R22></CoordinateFrame><Vector3 name="size"><X>4</X><Y>32.7733</Y><Z>63.224</Z></Vector3><Color3uint8 name="Color3uint8">4283720322</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000056"><Properties><string name="Name">Wall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-4.31037</X><Y>20.8719</Y><Z>-138.361</Z><R00>0.232477</R00><R01>0</R01><R02>0.972602</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.972602</R20><R21>0</R21><R22>0.232477</R22></CoordinateFrame><Vector3 name="size"><X>4</X><Y>41.7437</Y><Z>83.9773</Z></Vector3><Color3uint8 name="Color3uint8">4285430944</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000057"><Properties><string name="Name">Wall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-342.069</X><Y>31.5332</Y><Z>350.68</Z><R00>-0.333345</R00><R01>0</R01><R02>0.942805</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.942805</R20><R21>0</R21><R22>-0.333345</R22></CoordinateFrame><Vector3 name="size"><X>4</X><Y>63.0664</Y><Z>84.0896</Z></Vector3><Color3uint8 name="Color3uint8">4284510356</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000058"><Properties><string name="Name">Wall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-222.074</X><Y>16.1503</Y><Z>-188.439</Z><R00>0.255499</R00><R01>0</R01><R02>0.966809</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.966809</R20><R21>0</R21><R22>0.255499</R22></CoordinateFrame><Vector3 name="size"><X>4</X><Y>32.3007</Y><Z>40.635</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000059"><Properties><string name="Name">Wall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>332.341</X><Y>13.7962</Y><Z>97.3628</Z><R00>-0.995326</R00><R01>0</R01><R02>0.09657</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.09657</R20><R21>0</R21><R22>-0.995326</R22></CoordinateFrame><Vector3 name="size"><X>4</X><Y>27.5923</Y><Z>79.0245</Z></Vector3><Color3uint8 name="Color3uint8">4284510356</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000005A"><Properties><string name="Name">Wall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-190.484</X><Y>40.4674</Y><Z>-255.083</Z><R00>-0.727889</R00><R01>0</R01><R02>0.685695</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.685695</R20><R21>0</R21><R22>-0.727889</R22></CoordinateFrame><Vector3 name="size"><X>4</X><Y>80.9348</Y><Z>74.5769</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000005B"><Properties><string name="Name">Wall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-168.031</X><Y>17.837</Y><Z>0.0708799</Z><R00>-0.999851</R00><R01>0</R01><R02>0.017281</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.017281</R20><R21>0</R21><R22>-0.999851</R22></CoordinateFrame><Vector3 name="size"><X>4</X><Y>35.674</Y><Z>59.0851</Z></Vector3><Color3uint8 name="Color3uint8">4284510356</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000005C"><Properties><string name="Name">Wall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-370.441</X><Y>27.6696</Y><Z>-385.253</Z><R00>0.079209</R00><R01>0</R01><R02>0.996858</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.996858</R20><R21>0</R21><R22>0.079209</R22></CoordinateFrame><Vector3 name="size"><X>4</X><Y>55.3392</Y><Z>93.7928</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000005D"><Properties><string name="Name">Wall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>347.714</X><Y>37.0676</Y><Z>-314.975</Z><R00>-0.143719</R00><R01>0</R01><R02>0.989618</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.989618</R20><R21>0</R21><R22>-0.143719</R22></CoordinateFrame><Vector3 name="size"><X>4</X><Y>74.1352</Y><Z>63.7698</Z></Vector3><Color3uint8 name="Color3uint8">4286614700</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000005E"><Properties><string name="Name">Wall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>310.981</X><Y>21.7335</Y><Z>376.25</Z><R00>0.474291</R00><R01>0</R01><R02>0.880368</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.880368</R20><R21>0</R21><R22>0.474291</R22></CoordinateFrame><Vector3 name="size"><X>4</X><Y>43.467</Y><Z>51.835</Z></Vector3><Color3uint8 name="Color3uint8">4285430944</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000005F"><Properties><string name="Name">Wall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>265.829</X><Y>31.5793</Y><Z>165.38</Z><R00>-0.998381</R00><R01>0</R01><R02>0.056889</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.056889</R20><R21>0</R21><R22>-0.998381</R22></CoordinateFrame><Vector3 name="size"><X>4</X><Y>63.1586</Y><Z>62.2584</Z></Vector3><Color3uint8 name="Color3uint8">4283720322</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000060"><Properties><string name="Name">Wall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>269.591</X><Y>31.2634</Y><Z>-388.596</Z><R00>0.871348</R00><R01>0</R01><R02>0.490666</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.490666</R20><R21>0</R21><R22>0.871348</R22></CoordinateFrame><Vector3 name="size"><X>4</X><Y>62.5269</Y><Z>88.392</Z></Vector3><Color3uint8 name="Color3uint8">4286614700</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000061"><Properties><string name="Name">Wall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-332.412</X><Y>38.6161</Y><Z>273.015</Z><R00>-0.305365</R00><R01>0</R01><R02>0.952235</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.952235</R20><R21>0</R21><R22>-0.305365</R22></CoordinateFrame><Vector3 name="size"><X>4</X><Y>77.2323</Y><Z>76.8799</Z></Vector3><Color3uint8 name="Color3uint8">4283720322</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000062"><Properties><string name="Name">Wall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>154.148</X><Y>18.0606</Y><Z>-363.81</Z><R00>0.677085</R00><R01>0</R01><R02>0.735905</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.735905</R20><R21>0</R21><R22>0.677085</R22></CoordinateFrame><Vector3 name="size"><X>4</X><Y>36.1211</Y><Z>54.797</Z></Vector3><Color3uint8 name="Color3uint8">4284510356</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000063"><Properties><string name="Name">Wall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>369.429</X><Y>28.9122</Y><Z>378.098</Z><R00>0.77477</R00><R01>0</R01><R02>0.632244</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.632244</R20><R21>0</R21><R22>0.77477</R22></CoordinateFrame><Vector3 name="size"><X>4</X><Y>57.8244</Y><Z>53.4446</Z></Vector3><Color3uint8 name="Color3uint8">4283720322</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000064"><Properties><string name="Name">Wall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-253.634</X><Y>15.0167</Y><Z>-131.734</Z><R00>0.71114</R00><R01>0</R01><R02>0.703051</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.703051</R20><R21>0</R21><R22>0.71114</R22></CoordinateFrame><Vector3 name="size"><X>4</X><Y>30.0334</Y><Z>55.3411</Z></Vector3><Color3uint8 name="Color3uint8">4285430944</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000065"><Properties><string name="Name">Wall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>220.99</X><Y>37.0113</Y><Z>-327.319</Z><R00>0.991445</R00><R01>0</R01><R02>0.130527</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.130527</R20><R21>0</R21><R22>0.991445</R22></CoordinateFrame><Vector3 name="size"><X>4</X><Y>74.0227</Y><Z>47.9126</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000066"><Properties><string name="Name">Platform</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-362.904</X><Y>94.6892</Y><Z>-148.774</Z><R00>0.512359</R00><R01>0</R01><R02>0.858772</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.858772</R20><R21>0</R21><R22>0.512359</R22></CoordinateFrame><Vector3 name="size"><X>26.6562</X><Y>3</Y><Z>33.7117</Z></Vector3><Color3uint8 name="Color3uint8">4285430944</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000067"><Properties><string name="Name">Platform</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>164.155</X><Y>128.855</Y><Z>288.109</Z><R00>0.902014</R00><R01>0</R01><R02>0.431706</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.431706</R20><R21>0</R21><R22>0.902014</R22></CoordinateFrame><Vector3 name="size"><X>29.7903</X><Y>3</Y><Z>28.5227</Z></Vector3><Color3uint8 name="Color3uint8">4285430944</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000068"><Properties><string name="Name">Platform</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>90.2174</X><Y>93.4736</Y><Z>-269.988</Z><R00>0.405992</R00><R01>0</R01><R02>0.913877</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.913877</R20><R21>0</R21><R22>0.405992</R22></CoordinateFrame><Vector3 name="size"><X>38.4971</X><Y>3</Y><Z>36.3002</Z></Vector3><Color3uint8 name="Color3uint8">4286614700</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000069"><Properties><string name="Name">Platform</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>237.286</X><Y>117.62</Y><Z>-274.126</Z><R00>0.269309</R00><R01>0</R01><R02>0.963054</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.963054</R20><R21>0</R21><R22>0.269309</R22></CoordinateFrame><Vector3 name="size"><X>32.4751</X><Y>3</Y><Z>32.0874</Z></Vector3><Color3uint8 name="Color3uint8">4284510356</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000006A"><Properties><string name="Name">Platform</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>63.8868</X><Y>72.2456</Y><Z>298.551</Z><R00>0.997839</R00><R01>0</R01><R02>0.065709</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.065709</R20><R21>0</R21><R22>0.997839</R22></CoordinateFrame><Vector3 name="size"><X>35.6579</X><Y>3</Y><Z>35.8665</Z></Vector3><Color3uint8 name="Color3uint8">4284510356</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000006B"><Properties><string name="Name">Platform</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>104.211</X><Y>58.8085</Y><Z>349.232</Z><R00>0.553967</R00><R01>0</R01><R02>0.832538</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.832538</R20><R21>0</R21><R22>0.553967</R22></CoordinateFrame><Vector3 name="size"><X>29.5324</X><Y>3</Y><Z>31.0277</Z></Vector3><Color3uint8 name="Color3uint8">4284510356</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000006C"><Properties><string name="Name">Platform</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>137.305</X><Y>111.12</Y><Z>-8.13632</Z><R00>0.159757</R00><R01>0</R01><R02>0.987156</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.987156</R20><R21>0</R21><R22>0.159757</R22></CoordinateFrame><Vector3 name="size"><X>22.0663</X><Y>3</Y><Z>37.954</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000006D"><Properties><string name="Name">Platform</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-310.124</X><Y>115.691</Y><Z>19.7525</Z><R00>0.93276</R00><R01>0</R01><R02>0.360497</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.360497</R20><R21>0</R21><R22>0.93276</R22></CoordinateFrame><Vector3 name="size"><X>36.9146</X><Y>3</Y><Z>31.4772</Z></Vector3><Color3uint8 name="Color3uint8">4283720322</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000006E"><Properties><string name="Name">Platform</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>194.895</X><Y>118.415</Y><Z>-204.641</Z><R00>0.730032</R00><R01>0</R01><R02>0.683413</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.683413</R20><R21>0</R21><R22>0.730032</R22></CoordinateFrame><Vector3 name="size"><X>34.9986</X><Y>3</Y><Z>31.2068</Z></Vector3><Color3uint8 name="Color3uint8">4284510356</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000006F"><Properties><string name="Name">Platform</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>139.609</X><Y>60.8104</Y><Z>202.897</Z><R00>0.867248</R00><R01>0</R01><R02>0.497876</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.497876</R20><R21>0</R21><R22>0.867248</R22></CoordinateFrame><Vector3 name="size"><X>34.3395</X><Y>3</Y><Z>34.8553</Z></Vector3><Color3uint8 name="Color3uint8">4285430944</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000070"><Properties><string name="Name">Platform</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>115.166</X><Y>91.1816</Y><Z>146.594</Z><R00>0.912195</R00><R01>0</R01><R02>0.409757</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.409757</R20><R21>0</R21><R22>0.912195</R22></CoordinateFrame><Vector3 name="size"><X>34.423</X><Y>3</Y><Z>24.6688</Z></Vector3><Color3uint8 name="Color3uint8">4286614700</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000071"><Properties><string name="Name">Platform</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>130.721</X><Y>93.7402</Y><Z>146.061</Z><R00>0.743953</R00><R01>0</R01><R02>0.668232</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.668232</R20><R21>0</R21><R22>0.743953</R22></CoordinateFrame><Vector3 name="size"><X>35.5142</X><Y>3</Y><Z>27.8171</Z></Vector3><Color3uint8 name="Color3uint8">4286614700</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000072"><Properties><string name="Name">Platform</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>203.049</X><Y>61.4391</Y><Z>374.908</Z><R00>0.999622</R00><R01>0</R01><R02>0.027492</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.027492</R20><R21>0</R21><R22>0.999622</R22></CoordinateFrame><Vector3 name="size"><X>32.9815</X><Y>3</Y><Z>28.2335</Z></Vector3><Color3uint8 name="Color3uint8">4286614700</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000073"><Properties><string name="Name">Platform</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-31.1822</X><Y>75.1493</Y><Z>243.122</Z><R00>0.1307</R00><R01>0</R01><R02>0.991422</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.991422</R20><R21>0</R21><R22>0.1307</R22></CoordinateFrame><Vector3 name="size"><X>41.3622</X><Y>3</Y><Z>30.989</Z></Vector3><Color3uint8 name="Color3uint8">4285430944</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000074"><Properties><string name="Name">Pillar</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>309.986</X><Y>87.7091</Y><Z>-306.279</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>9</X><Y>175.418</Y><Z>9</Z></Vector3><Color3uint8 name="Color3uint8">4282140774</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000075"><Properties><string name="Name">Pillar</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>178.19</X><Y>95.7866</Y><Z>-171.498</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>9</X><Y>191.573</Y><Z>9</Z></Vector3><Color3uint8 name="Color3uint8">4282140774</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000076"><Properties><string name="Name">Pillar</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>74.4233</X><Y>93.387</Y><Z>94.8011</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>9</X><Y>186.774</Y><Z>9</Z></Vector3><Color3uint8 name="Color3uint8">4282140774</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000077"><Properties><string name="Name">Pillar</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-278.872</X><Y>99.9366</Y><Z>-97.0643</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>9</X><Y>199.873</Y><Z>9</Z></Vector3><Color3uint8 name="Color3uint8">4282140774</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000078"><Properties><string name="Name">Pillar</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>270.825</X><Y>89.772</Y><Z>-76.262</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>9</X><Y>179.544</Y><Z>9</Z></Vector3><Color3uint8 name="Color3uint8">4282140774</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000079"><Properties><string name="Name">Pillar</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>323.971</X><Y>97.1626</Y><Z>130.743</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>9</X><Y>194.325</Y><Z>9</Z></Vector3><Color3uint8 name="Color3uint8">4282140774</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000007A"><Properties><string name="Name">Pillar</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>163.572</X><Y>96.2832</Y><Z>-60.3495</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>9</X><Y>192.566</Y><Z>9</Z></Vector3><Color3uint8 name="Color3uint8">4282140774</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000007B"><Properties><string name="Name">Pillar</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-272.945</X><Y>94.7364</Y><Z>-121.446</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>9</X><Y>189.473</Y><Z>9</Z></Vector3><Color3uint8 name="Color3uint8">4282140774</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000007C"><Properties><string name="Name">Bridge</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-103.506</X><Y>86.9941</Y><Z>-65.1139</Z><R00>0.816809</R00><R01>0</R01><R02>0.576909</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.576909</R20><R21>0</R21><R22>0.816809</R22></CoordinateFrame><Vector3 name="size"><X>10</X><Y>4</Y><Z>70.7033</Z></Vector3><Color3uint8 name="Color3uint8">4283720322</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000007D"><Properties><string name="Name">Bridge</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-157.944</X><Y>59.5081</Y><Z>-278.414</Z><R00>-0.91772</R00><R01>0</R01><R02>0.397229</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.397229</R20><R21>0</R21><R22>-0.91772</R22></CoordinateFrame><Vector3 name="size"><X>10</X><Y>4</Y><Z>74.584</Z></Vector3><Color3uint8 name="Color3uint8">4286614700</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000007E"><Properties><string name="Name">Bridge</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>163.62</X><Y>54.0319</Y><Z>226.723</Z><R00>0.986881</R00><R01>0</R01><R02>0.161451</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.161451</R20><R21>0</R21><R22>0.986881</R22></CoordinateFrame><Vector3 name="size"><X>10</X><Y>4</Y><Z>109.719</Z></Vector3><Color3uint8 name="Color3uint8">4285430944</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000007F"><Properties><string name="Name">Bridge</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-160.432</X><Y>65.5481</Y><Z>-149.934</Z><R00>0.827347</R00><R01>0</R01><R02>0.561691</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.561691</R20><R21>0</R21><R22>0.827347</R22></CoordinateFrame><Vector3 name="size"><X>10</X><Y>4</Y><Z>92.401</Z></Vector3><Color3uint8 name="Color3uint8">4286614700</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000080"><Properties><string name="Name">Bridge</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>245.931</X><Y>71.5448</Y><Z>199.656</Z><R00>-0.963239</R00><R01>0</R01><R02>0.268646</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.268646</R20><R21>0</R21><R22>-0.963239</R22></CoordinateFrame><Vector3 name="size"><X>10</X><Y>4</Y><Z>126.442</Z></Vector3><Color3uint8 name="Color3uint8">4282930806</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000081"><Properties><string name="Name">Bridge</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><CoordinateFrame name="CFrame"><X>-189.801</X><Y>86.6733</Y><Z>-268.431</Z><R00>0.276317</R00><R01>0</R01><R02>0.961067</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.961067</R20><R21>0</R21><R22>0.276317</R22></CoordinateFrame><Vector3 name="size"><X>10</X><Y>4</Y><Z>106.895</Z></Vector3><Color3uint8 name="Color3uint8">4285430944</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item></Item><Item class="SpawnLocation" referent="RBX00000082"><Properties><string name="Name">SpawnLocation</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>12</X><Y>1</Y><Z>12</Z></Vector3><Color3uint8 name="Color3uint8">4291305000</Color3uint8><token name="Material">288</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><bool name="Neutral">true</bool><int name="Duration">3</int></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX00000091"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX0000008B"><Properties><string name="Name">GunConfig</string><ProtectedString name="Source"><![CDATA[--[[
+	GunConfig  (ModuleScript in ReplicatedStorage)
+
+	=========================  HOW TO CHANGE A GUN MODEL  =========================
+	1. Put your gun in  ReplicatedStorage > GunModels.  It can be a Model, a Tool
+	   (toolbox guns are fine), or a single MeshPart. Scripts inside it are removed
+	   automatically, so free-model scripts can't do anything.
+	2. Make sure it has a part named "Handle"  -> that is where the hand grips it.
+	   (If there is no Handle, the PrimaryPart or first part is used.)
+	3. Optional: add an Attachment named "Muzzle" at the tip of the barrel
+	   (or a part named "Muzzle"). If you skip this, the muzzle is guessed.
+	4. Change  Model = "..."  below to your model's name.
+	5. If it points the wrong way, change RotationOffset
+	   (e.g. CFrame.Angles(0, math.rad(180), 0) or math.rad(90)).
+	   If it's too big/small on screen, change ViewScale. Move it with ViewOffset.
+	================================================================================
+
+	To ADD a gun: copy one of the blocks below, give it a new name, and add that
+	name to Loadout. Keys 1-9 pick guns in Loadout order (Q / scroll wheel cycles).
+]]
+
+local GunConfig = {}
+
+GunConfig.Loadout = { "Rifle", "Shotgun", "Sniper" }
+
+-- Black-and-white manga "impact frame" when you get a kill (per-gun toggle below)
+GunConfig.ImpactFrames = true
+
+-- First-person arms
+GunConfig.ShowArms = true
+GunConfig.ArmSkinColor = Color3.fromRGB(234, 184, 146)
+GunConfig.ArmSleeveColor = Color3.fromRGB(20, 20, 24)
+
+GunConfig.Guns = {
+	Rifle = {
+		Model = "Rifle", -- name of the model in ReplicatedStorage.GunModels
+
+		Damage = 20,
+		HeadshotMultiplier = 1.6,
+		FireRate = 11, -- shots per second
+		Automatic = true,
+		Pellets = 1,
+		MagSize = 30,
+		ReloadTime = 1.5,
+		Range = 1200,
+		Spread = 1.2, -- degrees (hip fire)
+		AimSpread = 0.15, -- degrees (right-click aim)
+		Recoil = 0.9, -- camera kick in degrees
+		ViewKick = 0.12, -- how far the gun jumps back on screen
+
+		CanScope = false, -- true = full-screen sniper scope on right click
+		AimFOV = 60,
+
+		-- On-screen (first person) placement
+		ViewScale = 0.5,
+		ViewOffset = CFrame.new(0.75, -0.8, -1.35),
+		AimOffset = CFrame.new(0, -0.5, -1.15),
+		LeftHandOffset = CFrame.new(0, -0.1, -0.85), -- relative to Handle, after scaling
+		RotationOffset = CFrame.Angles(0, 0, 0),
+
+		-- Third person (what other players see in your hand)
+		WorldScale = 0.75,
+
+		TracerColor = Color3.fromRGB(255, 80, 80),
+		FireSound = "", -- e.g. "rbxassetid://123456789"  (leave "" for none)
+		ReloadSound = "",
+		ImpactFrameOnKill = false,
+	},
+
+	Shotgun = {
+		Model = "Shotgun",
+
+		Damage = 12, -- per pellet
+		HeadshotMultiplier = 1.3,
+		FireRate = 1.4,
+		Automatic = false,
+		Pellets = 8,
+		MagSize = 6,
+		ReloadTime = 1.8,
+		Range = 250,
+		Spread = 5,
+		AimSpread = 3.5,
+		Recoil = 4,
+		ViewKick = 0.35,
+
+		CanScope = false,
+		AimFOV = 66,
+
+		ViewScale = 0.5,
+		ViewOffset = CFrame.new(0.75, -0.8, -1.3),
+		AimOffset = CFrame.new(0, -0.55, -1.1),
+		LeftHandOffset = CFrame.new(0, -0.05, -0.8),
+		RotationOffset = CFrame.Angles(0, 0, 0),
+
+		WorldScale = 0.75,
+
+		TracerColor = Color3.fromRGB(255, 170, 90),
+		FireSound = "",
+		ReloadSound = "",
+		ImpactFrameOnKill = false,
+	},
+
+	Sniper = {
+		Model = "Sniper",
+
+		Damage = 100,
+		HeadshotMultiplier = 2,
+		FireRate = 1.1,
+		Automatic = false,
+		Pellets = 1,
+		MagSize = 5,
+		ReloadTime = 2.2,
+		Range = 3000,
+		Spread = 4, -- no-scoping is inaccurate
+		AimSpread = 0, -- scoped is perfectly accurate
+		Recoil = 6,
+		ViewKick = 0.4,
+
+		CanScope = true,
+		ScopeFOV = 18,
+		UnscopeOnShot = false,
+
+		ViewScale = 0.45,
+		ViewOffset = CFrame.new(0.8, -0.85, -1.5),
+		AimOffset = CFrame.new(0, -0.6, -1.0),
+		LeftHandOffset = CFrame.new(0, -0.05, -1.0),
+		RotationOffset = CFrame.Angles(0, 0, 0),
+
+		WorldScale = 0.7,
+
+		TracerColor = Color3.fromRGB(255, 255, 255),
+		FireSound = "",
+		ReloadSound = "",
+		ImpactFrameOnKill = true,
+	},
+}
+
+return GunConfig
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000008C"><Properties><string name="Name">MovementConfig</string><ProtectedString name="Source"><![CDATA[--[[
+	MovementConfig  (ModuleScript in ReplicatedStorage)
+	Everything about the grapple, momentum and camera feel lives here.
+]]
+
+return {
+	-- Controls
+	GrappleKey = Enum.KeyCode.E,
+	GrappleGamepad = Enum.KeyCode.ButtonL1,
+	HoldToGrapple = true, -- true: hold E to stay hooked. false: press E to hook, press again to let go
+
+	-- Grapple
+	Range = 260, -- how far the hook can reach (studs)
+	HookSpeed = 950, -- how fast the line flies out (studs/sec)
+	Charges = 2, -- the number in the circle at the bottom of the screen
+	RechargeTime = 2.5, -- seconds to get one charge back
+	PullAcceleration = 120, -- how hard the line yanks you toward the point
+	ReelSpeed = 38, -- how fast the rope shortens (makes you swing inward)
+	RopeStiffness = 9,
+	GravityScale = 0.65, -- gravity while hooked (lower = floatier swings)
+	AirSteer = 45, -- WASD control while hooked
+	MaxGrappleSpeed = 175,
+	DetachDistance = 7, -- auto-release when this close to the point
+	ReleaseBoost = 16, -- small upward pop when you let go
+	JumpReleaseBoost = 45, -- press Space while hooked to slingshot off
+
+	-- Rope look
+	RopeColor = Color3.fromRGB(16, 16, 20),
+	RopeThickness = 0.05,
+	HookColor = Color3.fromRGB(200, 30, 40),
+	HandOffset = Vector3.new(-1.05, -0.95, -1.4), -- where the line leaves (relative to camera: left/down/forward)
+
+	-- Momentum after letting go (you keep your speed, Titanfall/Quake style)
+	WalkSpeed = 22,
+	JumpPower = 55,
+	AirAcceleration = 70, -- air strafing strength
+	AirDrag = 0.04,
+	GroundFriction = 70, -- how fast extra speed bleeds off on the ground
+	GroundSteer = 90,
+
+	-- Camera
+	BaseFOV = 80,
+	FOVBoost = 22, -- extra FOV at high speed
+	FOVSpeedMax = 160, -- speed where FOV boost maxes out
+	SpeedLinesStart = 55, -- speed where speed lines appear
+	SpeedometerMax = 200,
+}
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000008D"><Properties><string name="Name">GunUtil</string><ProtectedString name="Source"><![CDATA[--[[
+	GunUtil  (ModuleScript in ReplicatedStorage)
+	Clones a gun model from ReplicatedStorage.GunModels and prepares it so ANY
+	model works (Model, Tool or single part). Used by the client and the server.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local GunConfig = require(ReplicatedStorage:WaitForChild("GunConfig"))
+local GunModels = ReplicatedStorage:WaitForChild("GunModels")
+
+local GunUtil = {}
+
+function GunUtil.FindHandle(model)
+	local handle = model:FindFirstChild("Handle", true)
+	if handle and handle:IsA("BasePart") then
+		return handle
+	end
+	if model.PrimaryPart then
+		return model.PrimaryPart
+	end
+	return model:FindFirstChildWhichIsA("BasePart", true)
+end
+
+function GunUtil.FindMuzzle(model, handle)
+	local found = model:FindFirstChild("Muzzle", true)
+	if found and found:IsA("Attachment") then
+		return found
+	end
+
+	local att = Instance.new("Attachment")
+	att.Name = "AutoMuzzle"
+	if found and found:IsA("BasePart") then
+		att.Parent = found
+		return att
+	end
+
+	-- No muzzle given: guess the front-most point of the model along the Handle's forward direction
+	local cf, size = model:GetBoundingBox()
+	local look = handle.CFrame.LookVector
+	local reach = (math.abs(look:Dot(cf.RightVector)) * size.X
+		+ math.abs(look:Dot(cf.UpVector)) * size.Y
+		+ math.abs(look:Dot(cf.LookVector)) * size.Z) / 2
+	att.Parent = handle
+	att.WorldPosition = cf.Position + look * reach
+	return att
+end
+
+-- Returns model, handle, muzzleAttachment (or nil if the model is missing)
+function GunUtil.CloneGun(gunName, scale, anchored)
+	local cfg = GunConfig.Guns[gunName]
+	if not cfg then
+		warn("[GunUtil] No gun called '" .. tostring(gunName) .. "' in GunConfig.Guns")
+		return nil
+	end
+	local source = GunModels:FindFirstChild(cfg.Model)
+	if not source then
+		warn("[GunUtil] Couldn't find '" .. tostring(cfg.Model) .. "' in ReplicatedStorage.GunModels")
+		return nil
+	end
+
+	local model
+	if source:IsA("Model") then
+		model = source:Clone()
+	else
+		-- Tool, MeshPart, Part, Folder... wrap it in a Model
+		model = Instance.new("Model")
+		local copy = source:Clone()
+		if copy:IsA("BasePart") then
+			copy.Parent = model
+		else
+			for _, child in ipairs(copy:GetChildren()) do
+				child.Parent = model
+			end
+			copy:Destroy()
+		end
+	end
+
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("LuaSourceContainer") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored = anchored
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.Massless = true
+			if anchored then
+				d.CastShadow = false
+			end
+		end
+	end
+
+	local handle = GunUtil.FindHandle(model)
+	if not handle then
+		warn("[GunUtil] Gun model '" .. cfg.Model .. "' has no parts")
+		model:Destroy()
+		return nil
+	end
+	handle.PivotOffset = CFrame.new()
+	model.PrimaryPart = handle
+
+	if scale and scale ~= 1 then
+		pcall(function()
+			model:ScaleTo(model:GetScale() * scale)
+		end)
+	end
+
+	local muzzle = GunUtil.FindMuzzle(model, handle)
+	return model, handle, muzzle
+end
+
+return GunUtil
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000008E"><Properties><string name="Name">GunEffects</string><ProtectedString name="Source"><![CDATA[--[[
+	GunEffects  (ModuleScript in ReplicatedStorage)
+	Client-side visual effects: tracers, impacts, muzzle flashes, sounds, ropes.
+]]
+
+local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
+
+local Effects = {}
+
+function Effects.Folder()
+	local f = workspace:FindFirstChild("ClientFX")
+	if not f then
+		f = Instance.new("Folder")
+		f.Name = "ClientFX"
+		f.Parent = workspace
+	end
+	return f
+end
+
+function Effects.Part(size, color, material)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Size = size
+	p.Color = color
+	p.Material = material or Enum.Material.Neon
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	return p
+end
+
+function Effects.Tracer(from, to, color, width)
+	local len = (to - from).Magnitude
+	if len < 0.1 then
+		return
+	end
+	width = width or 0.07
+	local p = Effects.Part(Vector3.new(width, width, len), color or Color3.fromRGB(255, 90, 90))
+	p.CFrame = CFrame.lookAt(from, to) * CFrame.new(0, 0, -len / 2)
+	p.Parent = Effects.Folder()
+	TweenService:Create(p, TweenInfo.new(0.13, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Transparency = 1,
+		Size = Vector3.new(0.01, 0.01, len),
+	}):Play()
+	Debris:AddItem(p, 0.15)
+end
+
+function Effects.Impact(pos, normal, color)
+	color = color or Color3.fromRGB(255, 225, 190)
+	local p = Effects.Part(Vector3.new(0.45, 0.45, 0.45), color)
+	p.CFrame = CFrame.lookAt(pos, pos + normal)
+	p.Parent = Effects.Folder()
+	TweenService:Create(p, TweenInfo.new(0.15), { Size = Vector3.new(0.05, 0.05, 0.05), Transparency = 1 }):Play()
+
+	local att = Instance.new("Attachment")
+	att.Parent = p
+	local pe = Instance.new("ParticleEmitter")
+	pe.Rate = 0
+	pe.Speed = NumberRange.new(12, 28)
+	pe.SpreadAngle = Vector2.new(40, 40)
+	pe.Lifetime = NumberRange.new(0.1, 0.25)
+	pe.Size = NumberSequence.new(0.18, 0)
+	pe.LightEmission = 1
+	pe.Color = ColorSequence.new(color)
+	pe.EmissionDirection = Enum.NormalId.Front
+	pe.Parent = att
+	pe:Emit(10)
+	Debris:AddItem(p, 0.4)
+end
+
+function Effects.MuzzleFlash(att, parent)
+	if not att or not att.Parent then
+		return
+	end
+	local p = Effects.Part(Vector3.new(0.45, 0.45, 0.45), Color3.fromRGB(255, 205, 130))
+	p.Shape = Enum.PartType.Ball
+	p.CFrame = CFrame.new(att.WorldPosition)
+	p.Parent = parent or Effects.Folder()
+	local light = Instance.new("PointLight")
+	light.Brightness = 4
+	light.Range = 12
+	light.Color = Color3.fromRGB(255, 190, 120)
+	light.Parent = p
+	Debris:AddItem(p, 0.05)
+end
+
+function Effects.Sound(id, parent, volume)
+	if not id or id == "" then
+		return
+	end
+	local s = Instance.new("Sound")
+	s.SoundId = id
+	s.Volume = volume or 0.6
+	s.Parent = parent or workspace
+	s:Play()
+	Debris:AddItem(s, 4)
+end
+
+-- A thin straight line between two points (used for grapple ropes)
+function Effects.UpdateLine(part, from, to, thickness)
+	local len = (to - from).Magnitude
+	if len < 0.05 then
+		part.Transparency = 1
+		return
+	end
+	part.Transparency = 0
+	part.Size = Vector3.new(thickness, thickness, len)
+	part.CFrame = CFrame.lookAt(from, to) * CFrame.new(0, 0, -len / 2)
+end
+
+return Effects
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000008F"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[--[[
+	HUD  (ModuleScript in ReplicatedStorage) - client only
+	Crosshair, hitmarkers, kill marker, ammo, grapple charges, speedometer,
+	speed lines, sniper scope, impact frames, camera recoil/shake and FOV.
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+
+local MovementConfig = require(script.Parent:WaitForChild("MovementConfig"))
+
+local player = Players.LocalPlayer
+local HUD = {}
+
+local WHITE = Color3.new(1, 1, 1)
+local BLACK = Color3.new(0, 0, 0)
+local RED = Color3.fromRGB(255, 55, 60)
+local FONT = Enum.Font.Code
+
+local function make(class, props)
+	local inst = Instance.new(class)
+	local parent = props.Parent
+	props.Parent = nil
+	for k, v in pairs(props) do
+		inst[k] = v
+	end
+	if parent then
+		inst.Parent = parent
+	end
+	return inst
+end
+
+local function box(parent, pos, size, color, z)
+	return make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = pos,
+		Size = size,
+		BackgroundColor3 = color or WHITE,
+		BorderSizePixel = 0,
+		ZIndex = z or 1,
+		Parent = parent,
+	})
+end
+
+local function text(parent, props)
+	props.BackgroundTransparency = 1
+	props.Font = props.Font or FONT
+	props.TextColor3 = props.TextColor3 or WHITE
+	props.Parent = parent
+	return make("TextLabel", props)
+end
+
+local gui = make("ScreenGui", {
+	Name = "CombatHUD",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = true,
+	DisplayOrder = 10,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	Parent = player:WaitForChild("PlayerGui"),
+})
+HUD.Gui = gui
+
+-------------------------------------------------------------------- speed lines
+local linesFrame = make("Frame", {
+	Name = "SpeedLines",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	ClipsDescendants = true,
+	Visible = false,
+	Parent = gui,
+})
+local speedLines = {}
+for i = 1, 30 do
+	local f = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundColor3 = WHITE,
+		BorderSizePixel = 0,
+		BackgroundTransparency = 1,
+		Parent = linesFrame,
+	})
+	speedLines[i] = { frame = f, angle = math.random() * math.pi * 2, dist = math.random() * 400, len = 60 }
+end
+
+-------------------------------------------------------------------- crosshair
+local cross = make("Frame", {
+	Name = "Crosshair",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(40, 40),
+	BackgroundTransparency = 1,
+	Parent = gui,
+})
+local dot = box(cross, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(4, 4))
+dot.Rotation = 45
+box(cross, UDim2.new(0.5, 0, 0.5, -11), UDim2.fromOffset(2, 5)).BackgroundTransparency = 0.4
+box(cross, UDim2.new(0.5, 0, 0.5, 11), UDim2.fromOffset(2, 5)).BackgroundTransparency = 0.4
+box(cross, UDim2.new(0.5, -11, 0.5, 0), UDim2.fromOffset(5, 2)).BackgroundTransparency = 0.4
+box(cross, UDim2.new(0.5, 11, 0.5, 0), UDim2.fromOffset(5, 2)).BackgroundTransparency = 0.4
+
+-- hitmarker
+local hitmarker = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(40, 40),
+	BackgroundTransparency = 1,
+	Parent = gui,
+})
+local hitScale = make("UIScale", { Parent = hitmarker })
+local hitLines = {}
+for _, d in ipairs({ { -1, -1, -45 }, { 1, 1, -45 }, { 1, -1, 45 }, { -1, 1, 45 } }) do
+	local l = box(hitmarker, UDim2.new(0.5, d[1] * 9, 0.5, d[2] * 9), UDim2.fromOffset(2, 9))
+	l.Rotation = d[3]
+	l.BackgroundTransparency = 1
+	table.insert(hitLines, l)
+end
+
+-------------------------------------------------------------------- kill marker
+local killMarker = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.new(0.5, 0, 1, -190),
+	Size = UDim2.fromOffset(64, 64),
+	BackgroundTransparency = 1,
+	Visible = false,
+	Parent = gui,
+})
+local killScale = make("UIScale", { Parent = killMarker })
+local killRing = make("Frame", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundColor3 = RED,
+	BackgroundTransparency = 0.85,
+	Parent = killMarker,
+})
+make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = killRing })
+make("UIStroke", { Color = RED, Thickness = 2, Parent = killRing })
+local k1 = box(killMarker, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(6, 40), RED)
+k1.Rotation = 45
+local k2 = box(killMarker, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(6, 40), RED)
+k2.Rotation = -45
+text(killMarker, {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 1, 6),
+	Size = UDim2.fromOffset(160, 18),
+	Text = "ELIMINATED",
+	TextColor3 = RED,
+	TextSize = 14,
+})
+
+-------------------------------------------------------------------- grapple charges
+local chargeRing = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.new(0.5, 0, 1, -110),
+	Size = UDim2.fromOffset(48, 48),
+	BackgroundTransparency = 1,
+	Parent = gui,
+})
+make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = chargeRing })
+local chargeStroke = make("UIStroke", { Color = WHITE, Thickness = 1.5, Transparency = 0.3, Parent = chargeRing })
+local outerRing = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.new(1, 14, 1, 14),
+	BackgroundTransparency = 1,
+	Parent = chargeRing,
+})
+make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = outerRing })
+make("UIStroke", { Color = WHITE, Thickness = 1, Transparency = 0.7, Parent = outerRing })
+local chargeText = text(chargeRing, {
+	Size = UDim2.fromScale(1, 1),
+	Text = "2",
+	TextSize = 24,
+})
+local chargeBarBg = box(chargeRing, UDim2.new(0.5, 0, 1, 16), UDim2.fromOffset(44, 3), WHITE)
+chargeBarBg.BackgroundTransparency = 0.8
+local chargeBar = make("Frame", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundColor3 = WHITE,
+	BorderSizePixel = 0,
+	Parent = chargeBarBg,
+})
+
+-------------------------------------------------------------------- speedometer
+local speedText = text(gui, {
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 30, 1, -46),
+	Size = UDim2.fromOffset(200, 16),
+	Text = "0.0 u/s",
+	TextSize = 14,
+	TextXAlignment = Enum.TextXAlignment.Left,
+})
+local speedBarBg = make("Frame", {
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 30, 1, -36),
+	Size = UDim2.new(0.38, 0, 0, 4),
+	BackgroundColor3 = WHITE,
+	BackgroundTransparency = 0.82,
+	BorderSizePixel = 0,
+	Parent = gui,
+})
+local speedBar = make("Frame", {
+	Size = UDim2.fromScale(0, 1),
+	BackgroundColor3 = WHITE,
+	BorderSizePixel = 0,
+	Parent = speedBarBg,
+})
+
+-------------------------------------------------------------------- ammo
+local ammoFrame = make("Frame", {
+	AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, -30, 1, -30),
+	Size = UDim2.fromOffset(220, 70),
+	BackgroundTransparency = 1,
+	Parent = gui,
+})
+local gunNameText = text(ammoFrame, {
+	Position = UDim2.fromOffset(0, 0),
+	Size = UDim2.new(1, 0, 0, 16),
+	Text = "",
+	TextSize = 14,
+	TextTransparency = 0.3,
+	TextXAlignment = Enum.TextXAlignment.Right,
+})
+local ammoText = text(ammoFrame, {
+	Position = UDim2.fromOffset(0, 16),
+	Size = UDim2.new(1, 0, 0, 44),
+	Text = "",
+	TextSize = 36,
+	RichText = true,
+	TextXAlignment = Enum.TextXAlignment.Right,
+})
+
+-------------------------------------------------------------------- scope
+local scopeFrame = make("Frame", {
+	Name = "Scope",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	Visible = false,
+	Parent = gui,
+})
+local ring = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(0.8, 0.8),
+	BackgroundTransparency = 1,
+	Parent = scopeFrame,
+})
+make("UIAspectRatioConstraint", { AspectRatio = 1, Parent = ring })
+make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = ring })
+make("UIStroke", { Color = WHITE, Thickness = 1.5, Transparency = 0.35, Parent = ring })
+for _, l in ipairs({
+	{ UDim2.new(0.25, -6, 0.5, 0), UDim2.new(0.5, -24, 0, 1) },
+	{ UDim2.new(0.75, 6, 0.5, 0), UDim2.new(0.5, -24, 0, 1) },
+	{ UDim2.new(0.5, 0, 0.25, -6), UDim2.new(0, 1, 0.5, -24) },
+	{ UDim2.new(0.5, 0, 0.75, 6), UDim2.new(0, 1, 0.5, -24) },
+}) do
+	box(ring, l[1], l[2]).BackgroundTransparency = 0.45
+end
+box(ring, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(3, 3))
+-- thick arc at the bottom of the scope (like the video)
+local arc = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(0.82, 0.82),
+	BackgroundTransparency = 1,
+	Parent = ring,
+})
+make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = arc })
+local arcStroke = make("UIStroke", { Color = WHITE, Thickness = 5, Transparency = 0.15, Parent = arc })
+make("UIGradient", {
+	Rotation = 90,
+	Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.86, 1),
+		NumberSequenceKeypoint.new(0.88, 0),
+		NumberSequenceKeypoint.new(1, 0),
+	}),
+	Parent = arcStroke,
+})
+-- corner brackets
+for _, c in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do
+	local sx, sy = c[1] == 0 and 1 or -1, c[2] == 0 and 1 or -1
+	local px, py = c[1], c[2]
+	local h = box(ring, UDim2.new(px, sx * 18, py, sy * 2), UDim2.fromOffset(28, 2))
+	local v = box(ring, UDim2.new(px, sx * 4, py, sy * 14), UDim2.fromOffset(2, 26))
+	h.BackgroundTransparency, v.BackgroundTransparency = 0.4, 0.4
+end
+
+local scopeCC = make("ColorCorrectionEffect", {
+	Name = "ScopeCC",
+	Enabled = false,
+	Saturation = -1,
+	Contrast = 0.2,
+	Brightness = 0.04,
+	Parent = Lighting,
+})
+
+-------------------------------------------------------------------- impact frame
+local impact = make("Frame", {
+	Name = "ImpactFrame",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundColor3 = WHITE,
+	BorderSizePixel = 0,
+	Visible = false,
+	ZIndex = 50,
+	Parent = gui,
+})
+local spikes = {}
+for i = 1, 34 do
+	local s = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundColor3 = BLACK,
+		BorderSizePixel = 0,
+		ZIndex = 51,
+		Parent = impact,
+	})
+	make("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.35, 0),
+			NumberSequenceKeypoint.new(1, 0),
+		}),
+		Parent = s,
+	})
+	spikes[i] = s
+end
+local star = {}
+for i, rot in ipairs({ 0, 90, 45, 135 }) do
+	local f = box(impact, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(i <= 2 and 90 or 40, i <= 2 and 3 or 2), BLACK, 52)
+	f.Rotation = rot
+	star[i] = f
+end
+local starCore = box(impact, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(12, 12), BLACK, 52)
+starCore.Rotation = 45
+table.insert(star, starCore)
+
+local impactCC = make("ColorCorrectionEffect", {
+	Name = "ImpactCC",
+	Enabled = false,
+	Parent = Lighting,
+})
+
+-------------------------------------------------------------------- public API
+local zoomFOV = nil
+local kick, kickTarget, appliedKick = 0, 0, 0
+local shakeAmp, shakeTime, shakeLeft = 0, 0, 0
+local appliedShakeX, appliedShakeY = 0, 0
+local scoped = false
+local highlights = {}
+local highlightTimer = 0
+
+function HUD.SetZoom(fov)
+	zoomFOV = fov
+end
+
+function HUD.AddKick(degrees)
+	kickTarget += degrees
+end
+
+function HUD.Shake(amount, duration)
+	shakeAmp = math.max(shakeAmp * (shakeLeft / math.max(shakeTime, 0.001)), amount)
+	shakeTime = duration
+	shakeLeft = duration
+end
+
+local function clearHighlights()
+	for _, h in ipairs(highlights) do
+		h:Destroy()
+	end
+	table.clear(highlights)
+end
+
+local function refreshHighlights()
+	clearHighlights()
+	local myChar = player.Character
+	for _, d in ipairs(workspace:GetDescendants()) do
+		if d:IsA("Humanoid") and d.Health > 0 then
+			local model = d.Parent
+			if model and model ~= myChar and model:IsA("Model") then
+				local h = Instance.new("Highlight")
+				h.FillColor = RED
+				h.FillTransparency = 0.1
+				h.OutlineColor = RED
+				h.OutlineTransparency = 0
+				h.DepthMode = Enum.HighlightDepthMode.Occluded
+				h.Adornee = model
+				h.Parent = model
+				table.insert(highlights, h)
+			end
+		end
+	end
+end
+
+function HUD.SetScope(on)
+	if scoped == on then
+		return
+	end
+	scoped = on
+	scopeFrame.Visible = on
+	scopeCC.Enabled = on
+	cross.Visible = not on
+	if on then
+		refreshHighlights()
+		highlightTimer = 0
+	else
+		clearHighlights()
+	end
+end
+
+function HUD.Hitmarker(headshot)
+	local color = headshot and RED or WHITE
+	for _, l in ipairs(hitLines) do
+		l.BackgroundColor3 = color
+		l.BackgroundTransparency = 0
+		TweenService:Create(l, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
+	end
+	hitScale.Scale = 1.5
+	TweenService:Create(hitScale, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { Scale = 1 }):Play()
+end
+
+local killToken = 0
+function HUD.KillMarker()
+	killToken += 1
+	local token = killToken
+	killMarker.Visible = true
+	killScale.Scale = 1.8
+	TweenService:Create(killScale, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	task.delay(1.2, function()
+		if token == killToken then
+			killMarker.Visible = false
+		end
+	end)
+end
+
+function HUD.ImpactFrame()
+	task.spawn(function()
+		local size = gui.AbsoluteSize
+		local cx, cy = size.X / 2, size.Y / 2
+		local minDim = math.min(size.X, size.Y)
+		local diag = math.sqrt(size.X ^ 2 + size.Y ^ 2)
+		for _, s in ipairs(spikes) do
+			local a = math.random() * math.pi * 2
+			local r0 = minDim * (0.12 + math.random() * 0.3)
+			local r1 = diag * 0.6
+			local mid = (r0 + r1) / 2
+			s.Position = UDim2.fromOffset(cx + math.cos(a) * mid, cy + math.sin(a) * mid)
+			s.Size = UDim2.fromOffset(r1 - r0, 2 + math.random() * 16)
+			s.Rotation = math.deg(a)
+		end
+
+		HUD.Shake(1.4, 0.3)
+		impactCC.Enabled = true
+		impactCC.Saturation = -1
+		impactCC.Contrast = 1
+
+		-- frame 1: white with black spikes
+		impact.BackgroundColor3 = WHITE
+		for _, s in ipairs(spikes) do
+			s.BackgroundColor3 = BLACK
+		end
+		for _, f in ipairs(star) do
+			f.BackgroundColor3 = BLACK
+		end
+		impact.Visible = true
+		task.wait(0.06)
+		-- frame 2: inverted
+		impact.BackgroundColor3 = BLACK
+		for _, s in ipairs(spikes) do
+			s.BackgroundColor3 = WHITE
+		end
+		for _, f in ipairs(star) do
+			f.BackgroundColor3 = WHITE
+		end
+		task.wait(0.05)
+		impact.Visible = false
+
+		-- fade back to color
+		impactCC.Contrast = 0.6
+		local tw = TweenService:Create(impactCC, TweenInfo.new(0.4, Enum.EasingStyle.Quad), { Saturation = 0, Contrast = 0 })
+		tw:Play()
+		tw.Completed:Wait()
+		impactCC.Enabled = false
+	end)
+end
+
+function HUD.SetAmmo(gunName, ammo, mag, reloading)
+	gunNameText.Text = string.upper(gunName or "")
+	if reloading then
+		ammoText.Text = '<font size="22">RELOADING</font>'
+	else
+		local color = ammo <= math.ceil(mag * 0.25) and "#ff4040" or "#ffffff"
+		ammoText.Text = string.format('<font color="%s">%d</font><font size="20" transparency="0.4"> / %d</font>', color, ammo, mag)
+	end
+end
+
+function HUD.SetCharges(n, max, progress)
+	chargeText.Text = tostring(n)
+	local empty = n <= 0
+	chargeText.TextColor3 = empty and RED or WHITE
+	chargeStroke.Color = empty and RED or WHITE
+	chargeBar.Size = UDim2.fromScale(n >= max and 1 or math.clamp(progress, 0, 1), 1)
+end
+
+-------------------------------------------------------------------- per-frame
+RunService:BindToRenderStep("HUDCamera", Enum.RenderPriority.Camera.Value + 1, function(dt)
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local vel = root and root.AssemblyLinearVelocity or Vector3.zero
+	local speed = vel.Magnitude
+
+	-- FOV (speed boost, or zoom when aiming)
+	local target
+	if zoomFOV then
+		target = zoomFOV
+	else
+		local t = math.clamp((speed - MovementConfig.WalkSpeed) / (MovementConfig.FOVSpeedMax - MovementConfig.WalkSpeed), 0, 1)
+		target = MovementConfig.BaseFOV + t * MovementConfig.FOVBoost
+	end
+	cam.FieldOfView += (target - cam.FieldOfView) * math.min(1, dt * (zoomFOV and 20 or 6))
+
+	-- recoil kick + shake (applied as deltas so the default camera keeps working)
+	kickTarget *= math.exp(-dt * 7)
+	kick += (kickTarget - kick) * math.min(1, dt * 30)
+	local sx, sy = 0, 0
+	if shakeLeft > 0 then
+		shakeLeft = math.max(0, shakeLeft - dt)
+		local a = shakeAmp * (shakeLeft / shakeTime)
+		sx = (math.random() - 0.5) * 2 * a
+		sy = (math.random() - 0.5) * 2 * a
+	end
+	local dPitch = math.rad((kick - appliedKick) + (sx - appliedShakeX))
+	local dYaw = math.rad(sy - appliedShakeY)
+	appliedKick, appliedShakeX, appliedShakeY = kick, sx, sy
+	if dPitch ~= 0 or dYaw ~= 0 then
+		cam.CFrame = cam.CFrame * CFrame.Angles(dPitch, dYaw, 0)
+	end
+
+	-- speedometer
+	speedText.Text = string.format("%.1f u/s", speed)
+	local frac = math.clamp(speed / MovementConfig.SpeedometerMax, 0, 1)
+	speedBar.Size = UDim2.fromScale(frac, 1)
+	speedBar.BackgroundColor3 = WHITE:Lerp(RED, math.clamp((frac - 0.6) / 0.4, 0, 1))
+
+	-- speed lines
+	local f = math.clamp((speed - MovementConfig.SpeedLinesStart) / (MovementConfig.FOVSpeedMax - MovementConfig.SpeedLinesStart), 0, 1)
+	if f <= 0 or scoped then
+		linesFrame.Visible = false
+	else
+		linesFrame.Visible = true
+		local size = gui.AbsoluteSize
+		local cx, cy = size.X / 2, size.Y / 2
+		local maxR = math.sqrt(cx * cx + cy * cy)
+		local minR = math.min(cx, cy) * 0.55
+		for _, l in ipairs(speedLines) do
+			l.dist += (900 + 1400 * f) * dt
+			if l.dist > maxR + l.len then
+				l.angle = math.random() * math.pi * 2
+				l.dist = minR + math.random() * minR * 0.5
+				l.len = 40 + math.random() * 140
+			end
+			local fr = l.frame
+			fr.Position = UDim2.fromOffset(cx + math.cos(l.angle) * l.dist, cy + math.sin(l.angle) * l.dist)
+			fr.Size = UDim2.fromOffset(l.len * (0.4 + f), 2)
+			fr.Rotation = math.deg(l.angle)
+			fr.BackgroundTransparency = 1 - 0.5 * f * math.clamp((l.dist - minR) / (maxR - minR) + 0.3, 0, 1)
+		end
+	end
+
+	-- keep scope highlights up to date (new enemies, respawns)
+	if scoped then
+		highlightTimer += dt
+		if highlightTimer > 0.5 then
+			highlightTimer = 0
+			refreshHighlights()
+		end
+	end
+end)
+
+return HUD
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX00000090"><Properties><string name="Name">GunModels</string></Properties><Item class="Model" referent="RBX0000000B"><Properties><string name="Name">Rifle</string></Properties><Item class="Part" referent="RBX00000001"><Properties><string name="Name">Handle</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.28</X><Y>0.7</Y><Z>0.4</Z></Vector3><Color3uint8 name="Color3uint8">4279769116</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000002"><Properties><string name="Name">Receiver</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>-0.4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.38</X><Y>0.5</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4279769116</Color3uint8><token name="Material">1088</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000003"><Properties><string name="Name">Stripe</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.6</Y><Z>-0.4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.4</X><Y>0.07</Y><Z>1.7</Z></Vector3><Color3uint8 name="Color3uint8">4291304488</Color3uint8><token name="Material">288</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000005"><Properties><string name="Name">Barrel</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.55</Y><Z>-2.2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.16</X><Y>0.16</Y><Z>1.6</Z></Vector3><Color3uint8 name="Color3uint8">4279111185</Color3uint8><token name="Material">1088</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties><Item class="Attachment" referent="RBX00000004"><Properties><string name="Name">Muzzle</string><CoordinateFrame name="CFrame"><X>0</X><Y>0</Y><Z>-0.8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item><Item class="Part" referent="RBX00000006"><Properties><string name="Name">Mag</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>-0.05</Y><Z>-0.8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.26</X><Y>0.8</Y><Z>0.4</Z></Vector3><Color3uint8 name="Color3uint8">4279111185</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000007"><Properties><string name="Name">Stock</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.4</Y><Z>1</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.3</X><Y>0.55</Y><Z>1.1</Z></Vector3><Color3uint8 name="Color3uint8">4279769116</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000008"><Properties><string name="Name">Sight</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.85</Y><Z>-0.3</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.14</X><Y>0.2</Y><Z>0.5</Z></Vector3><Color3uint8 name="Color3uint8">4279111185</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000009"><Properties><string name="Name">Light1</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0.2</X><Y>0.5</Y><Z>-1.15</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.06</X><Y>0.08</Y><Z>0.1</Z></Vector3><Color3uint8 name="Color3uint8">4293980400</Color3uint8><token name="Material">288</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000000A"><Properties><string name="Name">Light2</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0.2</X><Y>0.5</Y><Z>-1.35</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.06</X><Y>0.08</Y><Z>0.1</Z></Vector3><Color3uint8 name="Color3uint8">4293980400</Color3uint8><token name="Material">288</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item></Item><Item class="Model" referent="RBX00000014"><Properties><string name="Name">Shotgun</string></Properties><Item class="Part" referent="RBX0000000C"><Properties><string name="Name">Handle</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.28</X><Y>0.7</Y><Z>0.4</Z></Vector3><Color3uint8 name="Color3uint8">4279769116</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000000D"><Properties><string name="Name">Body</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>-0.2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.42</X><Y>0.5</Y><Z>1.4</Z></Vector3><Color3uint8 name="Color3uint8">4279769116</Color3uint8><token name="Material">1088</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000000E"><Properties><string name="Name">Stripe</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.6</Y><Z>-0.2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.44</X><Y>0.07</Y><Z>1.2</Z></Vector3><Color3uint8 name="Color3uint8">4291304488</Color3uint8><token name="Material">288</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000010"><Properties><string name="Name">Barrel</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.62</Y><Z>-1.9</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame><Vector3 name="size"><X>2</X><Y>0.26</Y><Z>0.26</Z></Vector3><Color3uint8 name="Color3uint8">4279111185</Color3uint8><token name="Material">1088</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float><token name="shape">2</token></Properties><Item class="Attachment" referent="RBX0000000F"><Properties><string name="Name">Muzzle</string><CoordinateFrame name="CFrame"><X>1</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item><Item class="Part" referent="RBX00000011"><Properties><string name="Name">Pump</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.36</Y><Z>-1.6</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.34</X><Y>0.3</Y><Z>0.8</Z></Vector3><Color3uint8 name="Color3uint8">4282789408</Color3uint8><token name="Material">512</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000012"><Properties><string name="Name">Stock</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.35</Y><Z>1.1</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.32</X><Y>0.6</Y><Z>1.2</Z></Vector3><Color3uint8 name="Color3uint8">4282789408</Color3uint8><token name="Material">512</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000013"><Properties><string name="Name">Light1</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0.23</X><Y>0.5</Y><Z>-0.7</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.06</X><Y>0.08</Y><Z>0.1</Z></Vector3><Color3uint8 name="Color3uint8">4293980400</Color3uint8><token name="Material">288</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item></Item><Item class="Model" referent="RBX00000022"><Properties><string name="Name">Sniper</string></Properties><Item class="Part" referent="RBX00000015"><Properties><string name="Name">Handle</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.28</X><Y>0.7</Y><Z>0.4</Z></Vector3><Color3uint8 name="Color3uint8">4279769116</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000016"><Properties><string name="Name">Receiver</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>-0.3</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.38</X><Y>0.5</Y><Z>2.4</Z></Vector3><Color3uint8 name="Color3uint8">4279769116</Color3uint8><token name="Material">1088</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000017"><Properties><string name="Name">Stripe</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.6</Y><Z>-0.3</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.4</X><Y>0.07</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4291304488</Color3uint8><token name="Material">288</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000019"><Properties><string name="Name">Barrel</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.55</Y><Z>-3.1</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame><Vector3 name="size"><X>3.2</X><Y>0.16</Y><Z>0.16</Z></Vector3><Color3uint8 name="Color3uint8">4279111185</Color3uint8><token name="Material">1088</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float><token name="shape">2</token></Properties><Item class="Attachment" referent="RBX00000018"><Properties><string name="Name">Muzzle</string><CoordinateFrame name="CFrame"><X>1.85</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item><Item class="Part" referent="RBX0000001A"><Properties><string name="Name">MuzzleBrake</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.55</Y><Z>-4.75</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.26</X><Y>0.26</Y><Z>0.45</Z></Vector3><Color3uint8 name="Color3uint8">4279111185</Color3uint8><token name="Material">1088</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000001B"><Properties><string name="Name">Scope</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>1.05</Y><Z>-0.5</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame><Vector3 name="size"><X>2</X><Y>0.36</Y><Z>0.36</Z></Vector3><Color3uint8 name="Color3uint8">4279111185</Color3uint8><token name="Material">1088</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float><token name="shape">2</token></Properties></Item><Item class="Part" referent="RBX0000001C"><Properties><string name="Name">ScopeFront</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>1.05</Y><Z>-1.5</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame><Vector3 name="size"><X>0.35</X><Y>0.52</Y><Z>0.52</Z></Vector3><Color3uint8 name="Color3uint8">4279111185</Color3uint8><token name="Material">1088</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float><token name="shape">2</token></Properties></Item><Item class="Part" referent="RBX0000001D"><Properties><string name="Name">ScopeBack</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>1.05</Y><Z>0.5</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame><Vector3 name="size"><X>0.3</X><Y>0.46</Y><Z>0.46</Z></Vector3><Color3uint8 name="Color3uint8">4279111185</Color3uint8><token name="Material">1088</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float><token name="shape">2</token></Properties></Item><Item class="Part" referent="RBX0000001E"><Properties><string name="Name">Mount1</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.82</Y><Z>-1</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.12</X><Y>0.32</Y><Z>0.14</Z></Vector3><Color3uint8 name="Color3uint8">4279769116</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX0000001F"><Properties><string name="Name">Mount2</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.82</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.12</X><Y>0.32</Y><Z>0.14</Z></Vector3><Color3uint8 name="Color3uint8">4279769116</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000020"><Properties><string name="Name">Mag</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.1</Y><Z>-0.6</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.26</X><Y>0.5</Y><Z>0.5</Z></Vector3><Color3uint8 name="Color3uint8">4279111185</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item><Item class="Part" referent="RBX00000021"><Properties><string name="Name">Stock</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.4</Y><Z>1.45</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>0.32</X><Y>0.65</Y><Z>1.4</Z></Vector3><Color3uint8 name="Color3uint8">4279769116</Color3uint8><token name="Material">272</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><float name="Transparency">0</float></Properties></Item></Item></Item><Item class="Folder" referent="RBX0000008A"><Properties><string name="Name">Remotes</string></Properties><Item class="RemoteEvent" referent="RBX00000085"><Properties><string name="Name">Fire</string></Properties></Item><Item class="RemoteEvent" referent="RBX00000086"><Properties><string name="Name">Equip</string></Properties></Item><Item class="RemoteEvent" referent="RBX00000087"><Properties><string name="Name">HitConfirm</string></Properties></Item><Item class="RemoteEvent" referent="RBX00000088"><Properties><string name="Name">Effect</string></Properties></Item><Item class="RemoteEvent" referent="RBX00000089"><Properties><string name="Name">Grapple</string></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000095"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000092"><Properties><string name="Name">GunServer</string><ProtectedString name="Source"><![CDATA[--[[
+	GunServer  (Script in ServerScriptService)
+	- Gives every player guns permanently (first person, no tools)
+	- Checks shots on the server and deals damage
+	- Shows each player's current gun in their hand for everyone else
+	- Relays grapple ropes so other players see them
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local GunConfig = require(ReplicatedStorage:WaitForChild("GunConfig"))
+local MovementConfig = require(ReplicatedStorage:WaitForChild("MovementConfig"))
+local GunUtil = require(ReplicatedStorage:WaitForChild("GunUtil"))
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+
+local state = {} -- [player] = { gun = name, lastShot = time }
+
+local function inLoadout(name)
+	for _, n in ipairs(GunConfig.Loadout) do
+		if n == name then
+			return true
+		end
+	end
+	return false
+end
+
+local function getHand(character)
+	for _ = 1, 50 do
+		local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
+		if hand then
+			return hand
+		end
+		task.wait(0.1)
+	end
+	return nil
+end
+
+local function attachWorldGun(player, gunName)
+	local character = player.Character
+	if not character then
+		return
+	end
+	local cfg = GunConfig.Guns[gunName]
+	if not cfg then
+		return
+	end
+	local hand = getHand(character)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not hand or not root or player.Character ~= character then
+		return
+	end
+	-- the player might have switched again while we waited
+	if state[player] and state[player].gun ~= gunName then
+		return
+	end
+
+	local old = character:FindFirstChild("WorldGun")
+	if old then
+		old:Destroy()
+	end
+
+	local model, handle = GunUtil.CloneGun(gunName, cfg.WorldScale or 1, false)
+	if not model then
+		return
+	end
+	local grip = hand:FindFirstChild("RightGripAttachment")
+	local pos = grip and grip.WorldPosition or (hand.CFrame * CFrame.new(0, -hand.Size.Y / 2, 0)).Position
+	model:PivotTo(CFrame.new(pos) * root.CFrame.Rotation * (cfg.RotationOffset or CFrame.new()))
+
+	for _, p in ipairs(model:GetDescendants()) do
+		if p:IsA("BasePart") and p ~= handle then
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = handle
+			w.Part1 = p
+			w.Parent = handle
+		end
+	end
+	local handWeld = Instance.new("WeldConstraint")
+	handWeld.Part0 = hand
+	handWeld.Part1 = handle
+	handWeld.Parent = handle
+
+	model.Name = "WorldGun"
+	model.Parent = character
+end
+
+local function onCharacter(player, character)
+	local humanoid = character:WaitForChild("Humanoid")
+	humanoid.WalkSpeed = MovementConfig.WalkSpeed
+	humanoid.UseJumpPower = true
+	humanoid.JumpPower = MovementConfig.JumpPower
+	if state[player] then
+		state[player].gun = GunConfig.Loadout[1]
+	end
+	task.spawn(attachWorldGun, player, GunConfig.Loadout[1])
+end
+
+local function onPlayer(player)
+	state[player] = { gun = GunConfig.Loadout[1], lastShot = 0 }
+	player.CameraMode = Enum.CameraMode.LockFirstPerson
+
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	local kills = Instance.new("IntValue")
+	kills.Name = "Kills"
+	kills.Parent = stats
+	stats.Parent = player
+
+	player.CharacterAdded:Connect(function(c)
+		onCharacter(player, c)
+	end)
+	if player.Character then
+		onCharacter(player, player.Character)
+	end
+end
+
+Players.PlayerAdded:Connect(onPlayer)
+for _, p in ipairs(Players:GetPlayers()) do
+	onPlayer(p)
+end
+Players.PlayerRemoving:Connect(function(p)
+	state[p] = nil
+end)
+
+---------------------------------------------------------------- equip
+Remotes.Equip.OnServerEvent:Connect(function(player, gunName)
+	local st = state[player]
+	if not st or typeof(gunName) ~= "string" or not inLoadout(gunName) then
+		return
+	end
+	local character = player.Character
+	if st.gun == gunName and character and character:FindFirstChild("WorldGun") then
+		return
+	end
+	st.gun = gunName
+	task.spawn(attachWorldGun, player, gunName)
+end)
+
+---------------------------------------------------------------- shooting
+Remotes.Fire.OnServerEvent:Connect(function(player, gunName, origin, dirs)
+	local st = state[player]
+	if not st or typeof(gunName) ~= "string" or gunName ~= st.gun then
+		return
+	end
+	local cfg = GunConfig.Guns[gunName]
+	if not cfg or typeof(origin) ~= "Vector3" or type(dirs) ~= "table" then
+		return
+	end
+
+	local now = os.clock()
+	if now - st.lastShot < (1 / cfg.FireRate) * 0.75 then
+		return
+	end
+	st.lastShot = now
+
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local head = character and character:FindFirstChild("Head")
+	if not humanoid or humanoid.Health <= 0 or not head then
+		return
+	end
+	-- origin must be near the player's head (generous because of grapple speed + ping)
+	if (origin - head.Position).Magnitude > 35 then
+		origin = head.Position
+	end
+
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+
+	local hits = {}
+	local damage = {}
+	local headshot = false
+	for i = 1, math.min(#dirs, cfg.Pellets or 1) do
+		local d = dirs[i]
+		if typeof(d) == "Vector3" and d.Magnitude > 0.5 then
+			d = d.Unit
+			local result = workspace:Raycast(origin, d * cfg.Range, params)
+			table.insert(hits, result and result.Position or origin + d * cfg.Range)
+			if result then
+				local model = result.Instance:FindFirstAncestorOfClass("Model")
+				local hum = model and model:FindFirstChildOfClass("Humanoid")
+				if hum and hum.Health > 0 then
+					local dmg = cfg.Damage
+					if result.Instance.Name == "Head" then
+						dmg *= cfg.HeadshotMultiplier or 1
+						headshot = true
+					end
+					damage[hum] = (damage[hum] or 0) + dmg
+				end
+			end
+		end
+	end
+
+	for hum, dmg in pairs(damage) do
+		hum:TakeDamage(dmg)
+		local killed = hum.Health <= 0
+		if killed then
+			local stats = player:FindFirstChild("leaderstats")
+			local kills = stats and stats:FindFirstChild("Kills")
+			if kills then
+				kills.Value += 1
+			end
+		end
+		Remotes.HitConfirm:FireClient(player, gunName, headshot, killed)
+	end
+
+	Remotes.Effect:FireAllClients(player, gunName, origin, hits)
+end)
+
+---------------------------------------------------------------- grapple relay
+Remotes.Grapple.OnServerEvent:Connect(function(player, action, part, localPos)
+	if action == "attach" then
+		if typeof(part) ~= "Instance" or not part:IsA("BasePart") or typeof(localPos) ~= "Vector3" then
+			return
+		end
+		Remotes.Grapple:FireAllClients(player, "attach", part, localPos)
+	elseif action == "release" then
+		Remotes.Grapple:FireAllClients(player, "release")
+	end
+end)
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX00000093"><Properties><string name="Name">TargetDummies</string><ProtectedString name="Source"><![CDATA[--[[
+	TargetDummies  (Script in ServerScriptService)
+	Spawns dummies to shoot on the ground, on rooftops and floating platforms.
+	Some move back and forth. Delete this script if you don't want them.
+]]
+
+local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+
+local COUNT = 14
+local MOVING_CHANCE = 0.35
+local RESPAWN_TIME = 4
+local AREA = 320
+
+local folder = Instance.new("Folder")
+folder.Name = "Dummies"
+folder.Parent = workspace
+
+local rng = Random.new()
+local spawnDummy
+
+local function findSpot()
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local ignore = { folder }
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p.Character then
+			table.insert(ignore, p.Character)
+		end
+	end
+	params.FilterDescendantsInstances = ignore
+
+	for _ = 1, 40 do
+		local x, z = rng:NextNumber(-AREA, AREA), rng:NextNumber(-AREA, AREA)
+		if math.abs(x) > 30 or math.abs(z) > 30 then
+			local result = workspace:Raycast(Vector3.new(x, 600, z), Vector3.new(0, -700, 0), params)
+			if result and result.Normal.Y > 0.8 and result.Instance.Name ~= "BoundaryWall" then
+				return result.Position + Vector3.new(0, 3, 0)
+			end
+		end
+	end
+	return Vector3.new(rng:NextNumber(-60, 60), 3, rng:NextNumber(40, 80))
+end
+
+local function makeDummy(position, moving)
+	local cf = CFrame.new(position) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	local model = Instance.new("Model")
+	model.Name = "Target Dummy"
+
+	local skin = Color3.fromRGB(200, 150, 235)
+	local pants = Color3.fromRGB(70, 200, 90)
+	local function part(name, size, offset, color)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size
+		p.Color = color
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.CFrame = cf * offset
+		p.Parent = model
+		return p
+	end
+
+	local root = part("HumanoidRootPart", Vector3.new(2, 2, 1), CFrame.new(), skin)
+	root.Transparency = 1
+	root.Anchored = true
+	root.CanCollide = false
+	part("Torso", Vector3.new(2, 2, 1), CFrame.new(), skin)
+	part("Head", Vector3.new(1.2, 1.2, 1.2), CFrame.new(0, 1.6, 0), skin)
+	part("Left Arm", Vector3.new(1, 2, 1), CFrame.new(-1.5, 0, 0), skin)
+	part("Right Arm", Vector3.new(1, 2, 1), CFrame.new(1.5, 0, 0), skin)
+	part("Left Leg", Vector3.new(1, 2, 1), CFrame.new(-0.5, -2, 0), pants)
+	part("Right Leg", Vector3.new(1, 2, 1), CFrame.new(0.5, -2, 0), pants)
+
+	for _, p in ipairs(model:GetChildren()) do
+		if p:IsA("BasePart") and p ~= root then
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = root
+			w.Part1 = p
+			w.Parent = p
+		end
+	end
+
+	local humanoid = Instance.new("Humanoid")
+	humanoid.MaxHealth = 100
+	humanoid.Health = 100
+	humanoid.BreakJointsOnDeath = false
+	humanoid.RequiresNeck = false
+	humanoid.Parent = model
+
+	model.PrimaryPart = root
+	model.Parent = folder
+
+	local tween
+	if moving then
+		local goal = cf * CFrame.new(rng:NextNumber(-25, 25), rng:NextNumber(0, 6), rng:NextNumber(-25, 25))
+		tween = TweenService:Create(root, TweenInfo.new(rng:NextNumber(2, 4), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { CFrame = goal })
+		tween:Play()
+	end
+
+	humanoid.Died:Connect(function()
+		if tween then
+			tween:Cancel()
+		end
+		for _, d in ipairs(model:GetDescendants()) do
+			if d:IsA("WeldConstraint") then
+				d:Destroy()
+			end
+		end
+		for _, p in ipairs(model:GetChildren()) do
+			if p:IsA("BasePart") and p ~= root then
+				p.Anchored = false
+				p.CanCollide = true
+				p.AssemblyLinearVelocity = Vector3.new(rng:NextNumber(-25, 25), rng:NextNumber(15, 35), rng:NextNumber(-25, 25))
+			end
+		end
+		Debris:AddItem(model, RESPAWN_TIME)
+		task.delay(RESPAWN_TIME + 1, spawnDummy)
+	end)
+end
+
+spawnDummy = function()
+	makeDummy(findSpot(), rng:NextNumber() < MOVING_CHANCE)
+end
+
+task.wait(1)
+for _ = 1, COUNT do
+	spawnDummy()
+end
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX00000094"><Properties><string name="Name">WorldSetup</string><ProtectedString name="Source"><![CDATA[--[[
+	WorldSetup  (Script in ServerScriptService)
+	Cool blue-grey lighting like the video. Change or delete freely.
+]]
+
+local Lighting = game:GetService("Lighting")
+
+Lighting.ClockTime = 14.5
+Lighting.Brightness = 2.6
+Lighting.Ambient = Color3.fromRGB(85, 95, 120)
+Lighting.OutdoorAmbient = Color3.fromRGB(135, 145, 175)
+Lighting.GlobalShadows = true
+Lighting.EnvironmentDiffuseScale = 0.6
+Lighting.EnvironmentSpecularScale = 0.5
+
+local function effect(class, props)
+	local e = Lighting:FindFirstChildOfClass(class) or Instance.new(class)
+	for k, v in pairs(props) do
+		e[k] = v
+	end
+	e.Parent = Lighting
+end
+
+effect("Atmosphere", {
+	Density = 0.32,
+	Offset = 0.15,
+	Color = Color3.fromRGB(200, 215, 240),
+	Decay = Color3.fromRGB(105, 125, 165),
+	Glare = 0.2,
+	Haze = 1.4,
+})
+effect("BloomEffect", { Intensity = 0.6, Size = 24, Threshold = 1.6 })
+effect("SunRaysEffect", { Intensity = 0.04, Spread = 0.8 })
+
+local cc = Instance.new("ColorCorrectionEffect")
+cc.Name = "WorldGrade"
+cc.Saturation = 0.05
+cc.Contrast = 0.1
+cc.TintColor = Color3.fromRGB(235, 240, 255)
+cc.Parent = Lighting
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX0000009B"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000097"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000096"><Properties><string name="Name">EffectsClient</string><ProtectedString name="Source"><![CDATA[--[[
+	EffectsClient  (LocalScript in StarterPlayer > StarterPlayerScripts)
+	Draws OTHER players' bullets and grapple ropes.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local GunConfig = require(ReplicatedStorage:WaitForChild("GunConfig"))
+local MovementConfig = require(ReplicatedStorage:WaitForChild("MovementConfig"))
+local Effects = require(ReplicatedStorage:WaitForChild("GunEffects"))
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+
+local player = Players.LocalPlayer
+
+local function findMuzzle(character)
+	local gun = character and character:FindFirstChild("WorldGun")
+	if not gun then
+		return nil
+	end
+	local m = gun:FindFirstChild("Muzzle", true)
+	if m and m:IsA("Attachment") then
+		return m
+	end
+	return gun:FindFirstChild("AutoMuzzle", true)
+end
+
+Remotes.Effect.OnClientEvent:Connect(function(shooter, gunName, origin, hits)
+	if shooter == player or type(hits) ~= "table" then
+		return
+	end
+	local cfg = GunConfig.Guns[gunName]
+	local muzzle = findMuzzle(shooter.Character)
+	local from = muzzle and muzzle.WorldPosition or origin
+	for _, hitPos in ipairs(hits) do
+		Effects.Tracer(from, hitPos, cfg and cfg.TracerColor, 0.08)
+		Effects.Impact(hitPos, (from - hitPos).Unit)
+	end
+	Effects.MuzzleFlash(muzzle)
+	if cfg and muzzle then
+		Effects.Sound(cfg.FireSound, muzzle.Parent, 0.8)
+	end
+end)
+
+---------------------------------------------------------------- other players' ropes
+local ropes = {} -- [player] = { part, anchorPart, anchorLocal }
+
+local function removeRope(who)
+	local r = ropes[who]
+	if r then
+		r.part:Destroy()
+		ropes[who] = nil
+	end
+end
+
+Remotes.Grapple.OnClientEvent:Connect(function(who, action, part, localPos)
+	if who == player then
+		return
+	end
+	removeRope(who)
+	if action == "attach" and part then
+		local line = Effects.Part(Vector3.new(0.08, 0.08, 1), MovementConfig.RopeColor, Enum.Material.SmoothPlastic)
+		line.Name = "OtherRope"
+		line.Parent = Effects.Folder()
+		ropes[who] = { part = line, anchorPart = part, anchorLocal = localPos }
+	end
+end)
+
+Players.PlayerRemoving:Connect(removeRope)
+
+RunService.RenderStepped:Connect(function()
+	for who, r in pairs(ropes) do
+		local char = who.Character
+		local hand = char and (char:FindFirstChild("LeftHand") or char:FindFirstChild("Left Arm"))
+		if not hand or not r.anchorPart.Parent then
+			removeRope(who)
+		else
+			local to = r.anchorPart.CFrame:PointToWorldSpace(r.anchorLocal)
+			Effects.UpdateLine(r.part, hand.Position, to, 0.08)
+		end
+	end
+end)
+]]></ProtectedString></Properties></Item></Item><Item class="StarterCharacterScripts" referent="RBX0000009A"><Properties><string name="Name">StarterCharacterScripts</string></Properties><Item class="LocalScript" referent="RBX00000098"><Properties><string name="Name">GunClient</string><ProtectedString name="Source"><![CDATA[--[[
+	GunClient  (LocalScript in StarterPlayer > StarterCharacterScripts)
+	You always have guns - no tools, no backpack.
+
+	Left click = shoot   Right click = aim / scope   R = reload
+	1-9 = pick gun       Q or scroll = next gun
+	Guns and their models are set in ReplicatedStorage > GunConfig.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ContextActionService = game:GetService("ContextActionService")
+local UserInputService = game:GetService("UserInputService")
+
+local GunConfig = require(ReplicatedStorage:WaitForChild("GunConfig"))
+local GunUtil = require(ReplicatedStorage:WaitForChild("GunUtil"))
+local Effects = require(ReplicatedStorage:WaitForChild("GunEffects"))
+local HUD = require(ReplicatedStorage:WaitForChild("HUD"))
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+
+local player = Players.LocalPlayer
+local character = script.Parent
+local humanoid = character:WaitForChild("Humanoid")
+local root = character:WaitForChild("HumanoidRootPart")
+local camera = workspace.CurrentCamera
+
+local AIR = Enum.Material.Air
+local RENDER_NAME = "GunViewmodel"
+local NUMBER_KEYS = {
+	[Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3,
+	[Enum.KeyCode.Four] = 4, [Enum.KeyCode.Five] = 5, [Enum.KeyCode.Six] = 6,
+	[Enum.KeyCode.Seven] = 7, [Enum.KeyCode.Eight] = 8, [Enum.KeyCode.Nine] = 9,
+}
+
+UserInputService.MouseIconEnabled = false
+
+---------------------------------------------------------------- state
+local loadout = GunConfig.Loadout
+local ammo = {}
+for _, name in ipairs(loadout) do
+	ammo[name] = GunConfig.Guns[name].MagSize
+end
+
+local currentIndex, currentName, cfg = 0, nil, nil
+local viewmodel, vmHandle, vmMuzzle, vmParts = nil, nil, nil, {}
+local vmHidden = false
+local reloading, reloadToken = false, 0
+local aiming = false
+local triggerDown, firedThisPress = false, false
+local lastShot, equipTime = 0, 0
+
+-- animation values
+local recoilBack, recoilRot = 0, 0
+local swayX, swayY = 0, 0
+local lastCamCF = camera.CFrame
+local bobT = 0
+local aimAlpha, equipAlpha, reloadAlpha = 0, 0, 0
+
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+---------------------------------------------------------------- helpers
+local function updateAmmo()
+	if cfg then
+		HUD.SetAmmo(currentName, ammo[currentName], cfg.MagSize, reloading)
+	end
+end
+
+local function setAim(on)
+	if on == aiming then
+		return
+	end
+	aiming = on
+	if on and cfg then
+		if cfg.CanScope then
+			HUD.SetZoom(cfg.ScopeFOV or 20)
+			HUD.SetScope(true)
+		else
+			HUD.SetZoom(cfg.AimFOV or 60)
+		end
+	else
+		HUD.SetZoom(nil)
+		HUD.SetScope(false)
+	end
+end
+
+local function addArms(model, handle)
+	if not GunConfig.ShowArms then
+		return
+	end
+	local function armPart(name, size, offset, color)
+		local p = Effects.Part(size, color, Enum.Material.SmoothPlastic)
+		p.Name = name
+		p.CFrame = handle.CFrame * offset
+		p.Parent = model
+	end
+	local skin, sleeve = GunConfig.ArmSkinColor, GunConfig.ArmSleeveColor
+	-- right hand on the grip, forearm running back toward the camera
+	armPart("RightHand", Vector3.new(0.34, 0.34, 0.38), CFrame.new(0, -0.08, 0.05), skin)
+	armPart("RightSleeve", Vector3.new(0.38, 0.38, 2), CFrame.new(0.06, -0.2, 1.15) * CFrame.Angles(math.rad(10), math.rad(-6), 0), sleeve)
+	-- left hand under the front of the gun, arm coming in from the bottom-left
+	local lh = cfg.LeftHandOffset or CFrame.new(0, -0.1, -0.85)
+	armPart("LeftHand", Vector3.new(0.34, 0.34, 0.38), lh, skin)
+	armPart("LeftSleeve", Vector3.new(0.38, 0.38, 2.2), lh * CFrame.Angles(math.rad(12), math.rad(-38), 0) * CFrame.new(0, -0.05, 1.25), sleeve)
+end
+
+local function destroyViewmodel()
+	if viewmodel then
+		viewmodel:Destroy()
+	end
+	viewmodel, vmHandle, vmMuzzle = nil, nil, nil
+	table.clear(vmParts)
+end
+
+local function setViewmodelHidden(hidden)
+	vmHidden = hidden
+	for _, p in ipairs(vmParts) do
+		p.LocalTransparencyModifier = hidden and 1 or 0
+	end
+end
+
+local function equip(index)
+	local name = loadout[index]
+	if not name or name == currentName then
+		return
+	end
+	reloadToken += 1
+	reloading = false
+	setAim(false)
+	destroyViewmodel()
+
+	currentIndex, currentName, cfg = index, name, GunConfig.Guns[name]
+
+	local model, handle, muzzle = GunUtil.CloneGun(name, cfg.ViewScale or 1, true)
+	if model then
+		addArms(model, handle)
+		model.Name = "Viewmodel"
+		model.Parent = camera
+		viewmodel, vmHandle, vmMuzzle = model, handle, muzzle
+		for _, d in ipairs(model:GetDescendants()) do
+			if d:IsA("BasePart") then
+				table.insert(vmParts, d)
+			end
+		end
+		vmHidden = false
+	end
+
+	equipAlpha = 0
+	equipTime = os.clock()
+	Remotes.Equip:FireServer(name)
+	updateAmmo()
+end
+
+local function reload()
+	if reloading or not cfg or ammo[currentName] >= cfg.MagSize then
+		return
+	end
+	reloading = true
+	reloadToken += 1
+	local token, name = reloadToken, currentName
+	setAim(false)
+	updateAmmo()
+	Effects.Sound(cfg.ReloadSound, camera)
+	task.delay(cfg.ReloadTime, function()
+		if token ~= reloadToken then
+			return
+		end
+		ammo[name] = GunConfig.Guns[name].MagSize
+		reloading = false
+		updateAmmo()
+	end)
+end
+
+local function fire()
+	if not cfg or reloading or humanoid.Health <= 0 then
+		return false
+	end
+	local now = os.clock()
+	if now - lastShot < 1 / cfg.FireRate or now - equipTime < 0.2 then
+		return false
+	end
+	if ammo[currentName] <= 0 then
+		reload()
+		return false
+	end
+	lastShot = now
+	ammo[currentName] -= 1
+	updateAmmo()
+
+	local camCF = camera.CFrame
+	local origin = camCF.Position
+	local spread = aiming and (cfg.AimSpread or 0) or cfg.Spread
+	local scopedShot = aiming and cfg.CanScope
+	local from = (vmMuzzle and not scopedShot) and vmMuzzle.WorldPosition or (origin - camCF.UpVector * 0.4)
+
+	rayParams.FilterDescendantsInstances = { character, camera, Effects.Folder() }
+	local dirs = {}
+	for i = 1, (cfg.Pellets or 1) do
+		local ang = math.random() * math.pi * 2
+		local r = math.sqrt(math.random()) * spread
+		local dir = (camCF * CFrame.Angles(math.rad(math.sin(ang) * r), math.rad(math.cos(ang) * r), 0)).LookVector
+		dirs[i] = dir
+
+		local result = workspace:Raycast(origin, dir * cfg.Range, rayParams)
+		local hitPos = result and result.Position or origin + dir * cfg.Range
+		Effects.Tracer(from, hitPos, cfg.TracerColor, scopedShot and 0.1 or 0.06)
+		if result then
+			Effects.Impact(result.Position, result.Normal)
+		end
+	end
+
+	if not scopedShot then
+		Effects.MuzzleFlash(vmMuzzle, camera)
+	end
+	Effects.Sound(cfg.FireSound, camera)
+	HUD.AddKick(cfg.Recoil * (aiming and 0.6 or 1))
+	recoilBack += cfg.ViewKick or 0.15
+	recoilRot += math.rad(cfg.Recoil * 1.5)
+
+	Remotes.Fire:FireServer(currentName, origin, dirs)
+
+	if scopedShot and cfg.UnscopeOnShot then
+		setAim(false)
+	end
+	if ammo[currentName] <= 0 then
+		task.delay(0.15, reload)
+	end
+	return true
+end
+
+---------------------------------------------------------------- per frame
+local heartbeatConn = RunService.Heartbeat:Connect(function()
+	if triggerDown and cfg then
+		if cfg.Automatic then
+			fire()
+		elseif not firedThisPress then
+			firedThisPress = fire()
+		end
+	end
+end)
+
+RunService:BindToRenderStep(RENDER_NAME, Enum.RenderPriority.Camera.Value + 2, function(dt)
+	if not viewmodel or not cfg then
+		return
+	end
+	local camCF = camera.CFrame
+	local k = function(speed)
+		return math.min(1, dt * speed)
+	end
+
+	-- sway from mouse movement
+	local delta = lastCamCF:ToObjectSpace(camCF)
+	lastCamCF = camCF
+	local rx, ry = delta:ToOrientation()
+	swayX += (math.clamp(-ry * 2.5, -0.15, 0.15) - swayX) * k(10)
+	swayY += (math.clamp(-rx * 2.5, -0.15, 0.15) - swayY) * k(10)
+
+	-- walk bob
+	local vel = root.AssemblyLinearVelocity
+	local hSpeed = Vector3.new(vel.X, 0, vel.Z).Magnitude
+	local grounded = humanoid.FloorMaterial ~= AIR
+	if grounded then
+		bobT += dt * math.min(hSpeed, 40) * 0.45
+	end
+	local amp = grounded and math.clamp(hSpeed / 22, 0, 1) * 0.035 * (1 - aimAlpha * 0.85) or 0
+	local bob = CFrame.new(math.sin(bobT) * amp, -math.abs(math.cos(bobT)) * amp, 0)
+	local airLift = CFrame.new(0, math.clamp(-vel.Y * 0.0015, -0.08, 0.08), 0)
+
+	-- springs
+	recoilBack *= math.exp(-dt * 14)
+	recoilRot *= math.exp(-dt * 12)
+	aimAlpha += ((aiming and 1 or 0) - aimAlpha) * k(14)
+	equipAlpha += (1 - equipAlpha) * k(9)
+	reloadAlpha += ((reloading and 1 or 0) - reloadAlpha) * k(10)
+
+	local offset = cfg.ViewOffset:Lerp(cfg.AimOffset or cfg.ViewOffset, aimAlpha)
+	local swayMul = 1 - aimAlpha * 0.7
+	local cf = camCF
+		* offset
+		* CFrame.new(0, -(1 - equipAlpha) * 0.9 - reloadAlpha * 0.3, recoilBack)
+		* CFrame.Angles(recoilRot + swayY * swayMul - reloadAlpha * 0.45, swayX * swayMul, reloadAlpha * 0.5 + swayX * 0.4 * swayMul)
+		* bob
+		* airLift
+		* (cfg.RotationOffset or CFrame.new())
+	viewmodel:PivotTo(cf)
+
+	local shouldHide = aiming and cfg.CanScope and aimAlpha > 0.6
+	if shouldHide ~= vmHidden then
+		setViewmodelHidden(shouldHide)
+	end
+
+	-- don't show your own third-person gun in first person
+	local worldGun = character:FindFirstChild("WorldGun")
+	if worldGun then
+		for _, d in ipairs(worldGun:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = 1
+			end
+		end
+	end
+end)
+
+---------------------------------------------------------------- input
+local SINK = Enum.ContextActionResult.Sink
+local BEGIN, END, CANCEL = Enum.UserInputState.Begin, Enum.UserInputState.End, Enum.UserInputState.Cancel
+
+ContextActionService:BindAction("GunFire", function(_, s)
+	if s == BEGIN then
+		triggerDown, firedThisPress = true, false
+	elseif s == END or s == CANCEL then
+		triggerDown = false
+	end
+	return SINK
+end, true, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
+ContextActionService:SetTitle("GunFire", "FIRE")
+
+ContextActionService:BindAction("GunAim", function(_, s, input)
+	if reloading then
+		return SINK
+	end
+	if input and input.UserInputType == Enum.UserInputType.Touch then
+		if s == BEGIN then
+			setAim(not aiming) -- toggle on mobile
+		end
+	elseif s == BEGIN then
+		setAim(true)
+	elseif s == END or s == CANCEL then
+		setAim(false)
+	end
+	return SINK
+end, true, Enum.UserInputType.MouseButton2, Enum.KeyCode.ButtonL2)
+ContextActionService:SetTitle("GunAim", "AIM")
+
+ContextActionService:BindAction("GunReload", function(_, s)
+	if s == BEGIN then
+		reload()
+	end
+	return SINK
+end, true, Enum.KeyCode.R, Enum.KeyCode.ButtonX)
+ContextActionService:SetTitle("GunReload", "R")
+
+ContextActionService:BindAction("GunNext", function(_, s)
+	if s == BEGIN then
+		equip(currentIndex % #loadout + 1)
+	end
+	return SINK
+end, true, Enum.KeyCode.Q, Enum.KeyCode.ButtonY)
+ContextActionService:SetTitle("GunNext", "SWAP")
+
+local inputConn = UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then
+		return
+	end
+	local n = NUMBER_KEYS[input.KeyCode]
+	if n then
+		equip(n)
+	end
+end)
+
+local wheelConn = UserInputService.InputChanged:Connect(function(input, processed)
+	if processed or input.UserInputType ~= Enum.UserInputType.MouseWheel then
+		return
+	end
+	local step = input.Position.Z > 0 and -1 or 1
+	equip((currentIndex - 1 + step) % #loadout + 1)
+end)
+
+local hitConn = Remotes.HitConfirm.OnClientEvent:Connect(function(gunName, headshot, killed)
+	HUD.Hitmarker(headshot)
+	if killed then
+		HUD.KillMarker()
+		local c = GunConfig.Guns[gunName]
+		if GunConfig.ImpactFrames and c and c.ImpactFrameOnKill then
+			HUD.ImpactFrame()
+		end
+	end
+end)
+
+---------------------------------------------------------------- start / cleanup
+equip(1)
+
+local cleaned = false
+local function cleanup()
+	if cleaned then
+		return
+	end
+	cleaned = true
+	triggerDown = false
+	setAim(false)
+	heartbeatConn:Disconnect()
+	inputConn:Disconnect()
+	wheelConn:Disconnect()
+	hitConn:Disconnect()
+	RunService:UnbindFromRenderStep(RENDER_NAME)
+	for _, action in ipairs({ "GunFire", "GunAim", "GunReload", "GunNext" }) do
+		ContextActionService:UnbindAction(action)
+	end
+	destroyViewmodel()
+end
+
+humanoid.Died:Connect(cleanup)
+character.Destroying:Connect(cleanup)
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000099"><Properties><string name="Name">GrappleClient</string><ProtectedString name="Source"><![CDATA[--[[
+	GrappleClient  (LocalScript in StarterPlayer > StarterCharacterScripts)
+
+	Hold E -> a thin line shoots out of your left hand. When it hits, it yanks
+	you toward the point while the rope reels in, so you swing around corners.
+	Let go to keep all your speed (air strafe with WASD). Space while hooked
+	= slingshot off. 2 charges that recharge (the number at the bottom).
+	All the numbers are in ReplicatedStorage > MovementConfig.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local ContextActionService = game:GetService("ContextActionService")
+
+local Config = require(ReplicatedStorage:WaitForChild("MovementConfig"))
+local HUD = require(ReplicatedStorage:WaitForChild("HUD"))
+local Effects = require(ReplicatedStorage:WaitForChild("GunEffects"))
+local GrappleRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Grapple")
+
+local character = script.Parent
+local humanoid = character:WaitForChild("Humanoid")
+local root = character:WaitForChild("HumanoidRootPart")
+local camera = workspace.CurrentCamera
+
+local AIR = Enum.Material.Air
+local RENDER_NAME = "GrappleRope"
+
+---------------------------------------------------------------- velocity mover
+local moverAttachment = Instance.new("Attachment")
+moverAttachment.Name = "MoverAttachment"
+moverAttachment.Parent = root
+
+local mover = Instance.new("LinearVelocity")
+mover.Name = "MomentumMover"
+mover.Attachment0 = moverAttachment
+mover.RelativeTo = Enum.ActuatorRelativeTo.World
+mover.MaxForce = 1e7
+mover.PrimaryTangentAxis = Vector3.new(1, 0, 0)
+mover.SecondaryTangentAxis = Vector3.new(0, 0, 1)
+mover.Enabled = false
+mover.Parent = root
+
+---------------------------------------------------------------- rope visuals
+local rope = Effects.Part(Vector3.new(0.05, 0.05, 1), Config.RopeColor, Enum.Material.SmoothPlastic)
+rope.Name = "GrappleRope"
+rope.Transparency = 1
+rope.Parent = camera
+
+local hook = Effects.Part(Vector3.new(0.22, 0.22, 0.45), Config.HookColor, Enum.Material.Neon)
+hook.Name = "GrappleHook"
+hook.Transparency = 1
+hook.Parent = camera
+
+---------------------------------------------------------------- state
+local state = "idle" -- idle | shooting | attached | retracting
+local charges = Config.Charges
+local recharge = 0
+local momentum = false
+
+local tipPos = Vector3.zero
+local missTarget = nil
+local pendingPart, pendingLocal = nil, nil
+local anchorPart, anchorLocal = nil, nil
+local ropeLength = 0
+
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+local function handPos()
+	return (camera.CFrame * CFrame.new(Config.HandOffset)).Position
+end
+
+local function getAnchor()
+	if anchorPart and anchorPart.Parent then
+		return anchorPart.CFrame:PointToWorldSpace(anchorLocal)
+	end
+	return nil
+end
+
+local function startMomentum()
+	momentum = true
+	local v = root.AssemblyLinearVelocity
+	mover.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+	mover.PlaneVelocity = Vector2.new(v.X, v.Z)
+	mover.Enabled = true
+end
+
+local function stopMomentum()
+	momentum = false
+	mover.Enabled = false
+end
+
+local function release(boost)
+	if state == "attached" then
+		GrappleRemote:FireServer("release")
+		if boost and boost > 0 then
+			root.AssemblyLinearVelocity += Vector3.new(0, boost, 0)
+		end
+		startMomentum()
+		state = "retracting"
+	elseif state == "shooting" then
+		state = "retracting"
+	end
+	anchorPart, pendingPart = nil, nil
+end
+
+local function shoot()
+	if state ~= "idle" or charges <= 0 or humanoid.Health <= 0 then
+		return
+	end
+	rayParams.FilterDescendantsInstances = { character, camera, Effects.Folder() }
+	local origin = camera.CFrame.Position
+	local dir = camera.CFrame.LookVector
+	local result = workspace:Raycast(origin, dir * Config.Range, rayParams)
+
+	tipPos = handPos()
+	if result then
+		pendingPart = result.Instance
+		pendingLocal = result.Instance.CFrame:PointToObjectSpace(result.Position)
+		missTarget = nil
+	else
+		pendingPart = nil
+		missTarget = origin + dir * Config.Range
+	end
+	state = "shooting"
+end
+
+local function attach()
+	anchorPart, anchorLocal = pendingPart, pendingLocal
+	pendingPart = nil
+	local a = getAnchor()
+	if not a then
+		state = "retracting"
+		return
+	end
+	state = "attached"
+	charges -= 1
+	ropeLength = (a - root.Position).Magnitude
+
+	local v = root.AssemblyLinearVelocity
+	if humanoid.FloorMaterial ~= AIR then
+		v = Vector3.new(v.X, math.max(v.Y, 28), v.Z) -- pop off the ground
+	end
+	humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+	momentum = false
+	mover.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
+	mover.VectorVelocity = v
+	mover.Enabled = true
+
+	GrappleRemote:FireServer("attach", anchorPart, anchorLocal)
+	HUD.Shake(0.5, 0.15)
+end
+
+---------------------------------------------------------------- physics
+local heartbeatConn = RunService.Heartbeat:Connect(function(dt)
+	-- charges
+	if charges < Config.Charges then
+		recharge += dt
+		if recharge >= Config.RechargeTime then
+			recharge = 0
+			charges += 1
+		end
+	else
+		recharge = 0
+	end
+	HUD.SetCharges(charges, Config.Charges, recharge / Config.RechargeTime)
+
+	if humanoid.Health <= 0 then
+		return
+	end
+
+	local hand = handPos()
+
+	if state == "shooting" then
+		local target = missTarget
+		if pendingPart then
+			if pendingPart.Parent then
+				target = pendingPart.CFrame:PointToWorldSpace(pendingLocal)
+			else
+				pendingPart = nil
+				state = "retracting"
+			end
+		end
+		if target then
+			local toT = target - tipPos
+			local step = Config.HookSpeed * dt
+			if toT.Magnitude <= step then
+				tipPos = target
+				if pendingPart then
+					attach()
+				else
+					state = "retracting"
+				end
+			else
+				tipPos += toT.Unit * step
+			end
+		end
+	elseif state == "retracting" then
+		local toH = hand - tipPos
+		local step = Config.HookSpeed * 1.4 * dt
+		if toH.Magnitude <= step then
+			state = "idle"
+		else
+			tipPos += toH.Unit * step
+		end
+	elseif state == "attached" then
+		local a = getAnchor()
+		if not a then
+			release(0)
+		else
+			tipPos = a
+			local toA = a - root.Position
+			local dist = toA.Magnitude
+			if dist < Config.DetachDistance then
+				release(Config.ReleaseBoost)
+			else
+				local dir = toA / dist
+				-- start from the REAL velocity so walls/floors stop you properly
+				local v = root.AssemblyLinearVelocity
+				v += Vector3.new(0, -workspace.Gravity * Config.GravityScale, 0) * dt
+				v += dir * Config.PullAcceleration * dt
+				v += humanoid.MoveDirection * Config.AirSteer * dt
+
+				-- rope: reel in, and never let you get farther than the rope length (= swinging)
+				ropeLength = math.max(Config.DetachDistance, math.min(ropeLength, dist) - Config.ReelSpeed * dt)
+				if dist > ropeLength then
+					local radial = v:Dot(dir)
+					if radial < 0 then
+						v -= dir * radial
+					end
+					v += dir * (dist - ropeLength) * Config.RopeStiffness * dt
+				end
+
+				if v.Magnitude > Config.MaxGrappleSpeed then
+					v = v.Unit * Config.MaxGrappleSpeed
+				end
+				mover.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
+				mover.VectorVelocity = v
+				mover.Enabled = true
+			end
+		end
+	end
+
+	-- momentum (after letting go of the grapple)
+	if momentum and state ~= "attached" then
+		local v = root.AssemblyLinearVelocity
+		local h = Vector3.new(v.X, 0, v.Z)
+		local speed = h.Magnitude
+		local walk = humanoid.WalkSpeed
+		local move = humanoid.MoveDirection
+
+		if humanoid.FloorMaterial ~= AIR then
+			if speed <= walk + 1 then
+				stopMomentum()
+				return
+			end
+			speed = math.max(walk, speed - Config.GroundFriction * dt)
+			local steered = h + move * Config.GroundSteer * dt
+			if steered.Magnitude > 0.01 then
+				h = steered.Unit * speed
+			end
+		else
+			local cap = math.max(speed, walk)
+			local newH = h + move * Config.AirAcceleration * dt
+			if newH.Magnitude > cap then
+				newH = newH.Unit * cap
+			end
+			h = newH * (1 - Config.AirDrag * dt)
+		end
+		mover.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+		mover.PlaneVelocity = Vector2.new(h.X, h.Z)
+	end
+end)
+
+---------------------------------------------------------------- rope drawing
+RunService:BindToRenderStep(RENDER_NAME, Enum.RenderPriority.Camera.Value + 3, function()
+	if state == "idle" or humanoid.Health <= 0 then
+		rope.Transparency = 1
+		hook.Transparency = 1
+		return
+	end
+	local hand = handPos()
+	Effects.UpdateLine(rope, hand, tipPos, Config.RopeThickness)
+	if (tipPos - hand).Magnitude > 0.5 then
+		hook.CFrame = CFrame.lookAt(tipPos, tipPos + (tipPos - hand).Unit)
+		hook.Transparency = 0
+	else
+		hook.Transparency = 1
+	end
+end)
+
+---------------------------------------------------------------- input
+local function onGrapple(_, inputState)
+	if inputState == Enum.UserInputState.Begin then
+		if state == "attached" and not Config.HoldToGrapple then
+			release(Config.ReleaseBoost)
+		else
+			shoot()
+		end
+	elseif inputState == Enum.UserInputState.End or inputState == Enum.UserInputState.Cancel then
+		if Config.HoldToGrapple and (state == "attached" or state == "shooting") then
+			release(Config.ReleaseBoost)
+		end
+	end
+	return Enum.ContextActionResult.Sink
+end
+
+ContextActionService:BindAction("Grapple", onGrapple, true, Config.GrappleKey, Config.GrappleGamepad)
+ContextActionService:SetTitle("Grapple", "HOOK")
+
+local jumpConn = UserInputService.JumpRequest:Connect(function()
+	if state == "attached" then
+		release(Config.JumpReleaseBoost)
+	end
+end)
+
+---------------------------------------------------------------- cleanup
+local cleaned = false
+local function cleanup()
+	if cleaned then
+		return
+	end
+	cleaned = true
+	if state == "attached" then
+		GrappleRemote:FireServer("release")
+	end
+	state = "idle"
+	heartbeatConn:Disconnect()
+	jumpConn:Disconnect()
+	ContextActionService:UnbindAction("Grapple")
+	RunService:UnbindFromRenderStep(RENDER_NAME)
+	mover.Enabled = false
+	rope:Destroy()
+	hook:Destroy()
+end
+
+humanoid.Died:Connect(cleanup)
+character.Destroying:Connect(cleanup)
+]]></ProtectedString></Properties></Item></Item></Item></roblox>
