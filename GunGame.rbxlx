@@ -1,0 +1,2205 @@
+<roblox version="4">
+<Item class="Workspace" referent="RBX26"><Properties><string name="Name">Workspace</string></Properties><Item class="Part" referent="RBX22"><Properties><string name="Name">Baseplate</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>0</X><Y>-8</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>512</X><Y>16</Y><Z>512</Z></Vector3><Color3uint8 name="Color3uint8">4284114010</Color3uint8></Properties></Item>
+<Item class="SpawnLocation" referent="RBX23"><Properties><string name="Name">SpawnLocation</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>40</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>10</X><Y>1</Y><Z>10</Z></Vector3><Color3uint8 name="Color3uint8">4288716960</Color3uint8></Properties></Item>
+<Item class="Part" referent="RBX24"><Properties><string name="Name">Wall</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-22</X><Y>5</Y><Z>-10</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>14</X><Y>10</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286740585</Color3uint8></Properties></Item>
+<Item class="Part" referent="RBX25"><Properties><string name="Name">Cover</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>14</X><Y>2</Y><Z>10</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>4</Y><Z>3</Z></Vector3><Color3uint8 name="Color3uint8">4286740585</Color3uint8></Properties></Item>
+</Item>
+<Item class="ReplicatedStorage" referent="RBX27"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX18"><Properties><string name="Name">GunSystem</string></Properties><Item class="ModuleScript" referent="RBX12"><Properties><string name="Name">Settings</string><ProtectedString name="Source"><![CDATA[-- GLOBAL SETTINGS. Change how the whole game feels from here.
+local Settings = {}
+
+-- Which guns players spawn with (names of ModuleScripts in the Guns folder). Keys 1, 2, 3...
+Settings.Loadout = { "M4", "MP5", "Pistol", "Shotgun", "Sniper", "AK47" }
+
+-- Movement
+Settings.WalkSpeed = 16
+Settings.SprintSpeed = 25
+Settings.CrouchSpeed = 9
+Settings.AimSpeedMultiplier = 0.65
+Settings.AutoSprint = false      -- true = always sprint when moving forward
+Settings.SlideSpeed = 48
+Settings.SlideTime = 0.65
+Settings.SlideCooldown = 0.35
+Settings.CrouchCameraDrop = 1.5
+
+-- Camera and feel
+Settings.BaseFOV = 80
+Settings.SprintFOVAdd = 7
+Settings.SlideFOVAdd = 12
+Settings.ToggleAim = false       -- false = hold right mouse to aim
+Settings.SwayAmount = 1          -- 0 turns weapon sway off
+Settings.BobAmount = 1           -- 0 turns weapon bob off
+
+-- Mobile
+Settings.MobileAutoSprint = true     -- push the stick fully forward to sprint
+Settings.TouchDragSensitivity = 0.006 -- turning while dragging FIRE or AIM
+Settings.TouchAimSensitivity = 1     -- extra multiplier while aiming on touch
+
+-- Combat
+Settings.FriendlyFire = false
+Settings.ShowBlood = true
+Settings.ShowDamageNumbers = true
+Settings.SpawnTestDummies = true -- turn OFF before publishing
+
+-- Where the arms come from, relative to the camera
+Settings.RightShoulder = Vector3.new(1.0, -1.7, 0.4)
+Settings.LeftShoulder = Vector3.new(-1.1, -1.6, -0.1)
+
+-- Interface sounds. Replace Id with "rbxassetid://YOUR_ID"
+Settings.Sounds = {
+	HitMarker = { Id = "rbxasset://sounds/electronicpingshort.wav", Volume = 0.35, Pitch = 1.6 },
+	HeadShot  = { Id = "rbxasset://sounds/electronicpingshort.wav", Volume = 0.5, Pitch = 2.3 },
+	Kill      = { Id = "rbxasset://sounds/electronicpingshort.wav", Volume = 0.6, Pitch = 0.9 },
+	Slide     = { Id = "rbxasset://sounds/action_footsteps_plastic.mp3", Volume = 0.6, Pitch = 0.6 },
+}
+
+return Settings
+]]></ProtectedString></Properties></Item>
+<Item class="ModuleScript" referent="RBX13"><Properties><string name="Name">Spring</string><ProtectedString name="Source"><![CDATA[-- Damped spring on a Vector3. Used for recoil, sway and landing.
+local Spring = {}
+Spring.__index = Spring
+
+function Spring.new(speed, damping)
+	return setmetatable({
+		Position = Vector3.zero, Velocity = Vector3.zero, Target = Vector3.zero,
+		Speed = speed, Damping = damping,
+	}, Spring)
+end
+
+function Spring:Impulse(v)
+	self.Velocity = self.Velocity + v
+end
+
+function Spring:Update(dt)
+	dt = math.min(dt, 0.1)
+	local steps = math.ceil(dt / (1 / 240))
+	local h = dt / steps
+	for _ = 1, steps do
+		local accel = (self.Target - self.Position) * (self.Speed * self.Speed)
+			- self.Velocity * (2 * self.Damping * self.Speed)
+		self.Velocity = self.Velocity + accel * h
+		self.Position = self.Position + self.Velocity * h
+	end
+	return self.Position
+end
+
+return Spring
+]]></ProtectedString></Properties></Item>
+<Item class="ModuleScript" referent="RBX14"><Properties><string name="Name">Ballistics</string><ProtectedString name="Source"><![CDATA[-- Shared raycasting and damage math (used by client AND server).
+local Ballistics = {}
+
+function Ballistics.getHumanoid(part)
+	local node = part
+	while node and node ~= workspace do
+		if node:IsA("Model") then
+			local hum = node:FindFirstChildOfClass("Humanoid")
+			if hum then
+				return hum, node
+			end
+		end
+		node = node.Parent
+	end
+	return nil
+end
+
+-- Ray that passes through invisible parts, the root part and anything in "ignore".
+function Ballistics.cast(origin, vector, ignore)
+	local list = table.clone(ignore)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.IgnoreWater = true
+	for _ = 1, 12 do
+		params.FilterDescendantsInstances = list
+		local result = workspace:Raycast(origin, vector, params)
+		if not result then
+			return nil
+		end
+		local part = result.Instance
+		local skip = false
+		if part ~= workspace.Terrain then
+			local hum = Ballistics.getHumanoid(part)
+			if part.Name == "HumanoidRootPart" then
+				skip = true
+			elseif not hum and (part.Transparency >= 0.9 or not part.CanCollide) then
+				skip = true
+			end
+		end
+		if not skip then
+			return result
+		end
+		table.insert(list, part)
+	end
+	return nil
+end
+
+function Ballistics.damage(gun, part, distance)
+	local alpha = math.clamp((distance - gun.FalloffStart) / math.max(gun.FalloffEnd - gun.FalloffStart, 1), 0, 1)
+	local dmg = gun.Damage + (gun.MinDamage - gun.Damage) * alpha
+	local isHead = part.Name == "Head"
+	if isHead then
+		dmg = dmg * gun.HeadMultiplier
+	elseif string.find(part.Name, "Arm") or string.find(part.Name, "Leg")
+		or string.find(part.Name, "Hand") or string.find(part.Name, "Foot") then
+		dmg = dmg * gun.LimbMultiplier
+	end
+	return dmg, isHead
+end
+
+return Ballistics
+]]></ProtectedString></Properties></Item>
+<Item class="ModuleScript" referent="RBX15"><Properties><string name="Name">Models</string><ProtectedString name="Source"><![CDATA[-- Gets gun and arm models. Uses YOUR models from Assets if present, otherwise builds placeholders.
+local Models = {}
+local assets = script.Parent:WaitForChild("Assets")
+
+local DARK = Color3.fromRGB(32, 34, 36)
+local MID = Color3.fromRGB(58, 60, 62)
+local TAN = Color3.fromRGB(112, 98, 74)
+
+local function part(model, name, size, cf, color, material)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material or Enum.Material.Metal
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = model
+	return p
+end
+
+local function attach(handle, name, pos)
+	local a = handle:FindFirstChild(name)
+	if not a then
+		a = Instance.new("Attachment")
+		a.Name = name
+		a.Position = pos
+		a.Parent = handle
+	end
+	return a
+end
+
+-- Barrel points toward -Z.
+local function buildGun(style)
+	local m = Instance.new("Model")
+	local handle = part(m, "Handle", Vector3.new(0.2, 0.2, 0.2), CFrame.new(), DARK)
+	handle.Transparency = 1
+	m.PrimaryPart = handle
+	local function box(name, x, y, z, px, py, pz, color, mat, angle)
+		return part(m, name, Vector3.new(x, y, z), CFrame.new(px, py, pz) * CFrame.Angles(math.rad(angle or 0), 0, 0), color, mat)
+	end
+	local muzzle, left, sightZ
+
+	box("Grip", 0.2, 0.6, 0.28, 0, -0.28, 0.18, DARK, Enum.Material.Plastic, 15)
+	if style == "Pistol" then
+		box("Frame", 0.24, 0.18, 0.9, 0, 0.05, -0.15, DARK)
+		box("Slide", 0.28, 0.25, 1.05, 0, 0.26, -0.17, MID)
+		box("Mag", 0.17, 0.5, 0.22, 0, -0.42, 0.2, MID)
+		muzzle, left, sightZ = Vector3.new(0, 0.26, -0.72), Vector3.new(-0.15, -0.38, 0.1), 0.25
+	else
+		local len = ({ Rifle = 1.5, SMG = 0.9, Shotgun = 2.1, Sniper = 2.5 })[style] or 1.5
+		box("Receiver", 0.32, 0.42, 1.2, 0, 0.12, -0.25, DARK)
+		box("Barrel", 0.14, 0.14, len, 0, 0.18, -0.85 - len / 2, MID)
+		box("Handguard", 0.3, 0.3, math.min(len, 1.1), 0, 0.1, -0.85 - math.min(len, 1.1) / 2,
+			style == "Shotgun" and TAN or DARK, Enum.Material.Plastic)
+		box("Stock", 0.24, 0.36, 0.9, 0, 0.03, 0.8, style == "Sniper" and TAN or DARK, Enum.Material.Plastic)
+		if style == "Rifle" or style == "SMG" then
+			box("Mag", 0.2, 0.7, 0.3, 0, -0.4, -0.5, MID, Enum.Material.Metal, -8)
+		elseif style == "Sniper" then
+			box("Mag", 0.2, 0.22, 0.4, 0, -0.18, -0.4, MID)
+		end
+		muzzle = Vector3.new(0, 0.18, -0.85 - len)
+		left = Vector3.new(0, -0.05, -1.25)
+		sightZ = -0.1
+	end
+
+	local sightY = style == "Pistol" and 0.48 or 0.62
+	if style == "Sniper" then
+		box("Scope", 0.26, 0.26, 1.1, 0, sightY, -0.3, DARK)
+	elseif style == "Pistol" then
+		box("RearL", 0.07, 0.1, 0.07, -0.09, 0.43, 0.28, DARK)
+		box("RearR", 0.07, 0.1, 0.07, 0.09, 0.43, 0.28, DARK)
+		box("Front", 0.04, 0.1, 0.06, 0, 0.43, -0.62, Color3.fromRGB(80, 255, 120), Enum.Material.Neon)
+	else
+		-- open red dot sight
+		box("SightBase", 0.26, 0.14, 0.35, 0, 0.4, sightZ, DARK)
+		box("SightL", 0.04, 0.34, 0.1, -0.17, 0.62, sightZ, DARK)
+		box("SightR", 0.04, 0.34, 0.1, 0.17, 0.62, sightZ, DARK)
+		box("SightTop", 0.38, 0.04, 0.1, 0, 0.8, sightZ, DARK)
+		local dot = box("Dot", 0.018, 0.018, 0.018, 0, sightY, sightZ, Color3.fromRGB(255, 40, 40), Enum.Material.Neon)
+		dot.Shape = Enum.PartType.Ball
+	end
+
+	attach(handle, "Muzzle", muzzle)
+	attach(handle, "Sight", Vector3.new(0, sightY, sightZ))
+	attach(handle, "RightGrip", Vector3.new(0, -0.3, 0.2))
+	attach(handle, "LeftGrip", left)
+	attach(handle, "Eject", Vector3.new(0.2, 0.22, -0.3))
+	return m
+end
+
+local function clean(model, anchored)
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.Anchored = anchored
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.CastShadow = false
+			d.Massless = true
+		elseif d:IsA("Script") or d:IsA("LocalScript") then
+			d:Destroy() -- free models sometimes hide scripts
+		end
+	end
+end
+
+function Models.getGun(gun, anchored)
+	local folder = assets:FindFirstChild("GunModels")
+	local custom = folder and folder:FindFirstChild(gun.ModelName)
+	local m = custom and custom:Clone() or buildGun(gun.Style)
+	local handle = m:FindFirstChild("Handle", true)
+	assert(handle, "Gun model '" .. gun.ModelName .. "' needs a part named Handle")
+	m.PrimaryPart = handle
+	-- fill in any missing attachments so a bare model still works
+	attach(handle, "Muzzle", Vector3.new(0, 0.2, -2))
+	attach(handle, "Sight", Vector3.new(0, 0.6, 0))
+	attach(handle, "RightGrip", Vector3.new(0, -0.3, 0.2))
+	attach(handle, "LeftGrip", Vector3.new(0, -0.1, -1))
+	attach(handle, "Eject", Vector3.new(0.2, 0.2, -0.3))
+	clean(m, anchored)
+	if not anchored then
+		for _, d in ipairs(m:GetDescendants()) do
+			if d:IsA("BasePart") and d ~= handle then
+				local w = Instance.new("WeldConstraint")
+				w.Part0 = handle
+				w.Part1 = d
+				w.Parent = d
+			end
+		end
+	end
+	return m
+end
+
+-- An arm's PIVOT is at the hand. The forearm extends along +Z (toward the shoulder).
+local function buildArm(name, skin)
+	local m = Instance.new("Model")
+	m.Name = name
+	local root = part(m, "Root", Vector3.new(0.1, 0.1, 0.1), CFrame.new(), DARK)
+	root.Transparency = 1
+	m.PrimaryPart = root
+	part(m, "Glove", Vector3.new(0.34, 0.38, 0.42), CFrame.new(0, 0, 0.08), DARK, Enum.Material.Fabric)
+	part(m, "Wrist", Vector3.new(0.3, 0.3, 0.25), CFrame.new(0, 0, 0.4), skin, Enum.Material.SmoothPlastic)
+	part(m, "Sleeve", Vector3.new(0.45, 0.45, 1.8), CFrame.new(0, 0, 1.4), Color3.fromRGB(70, 78, 55), Enum.Material.Fabric)
+	return m
+end
+
+function Models.getArms(skinColor)
+	local custom = assets:FindFirstChild("Arms")
+	local result = {}
+	for _, side in ipairs({ "Right", "Left" }) do
+		local src = custom and custom:FindFirstChild(side)
+		local arm
+		if src and src:IsA("Model") then
+			arm = src:Clone()
+		elseif src and src:IsA("BasePart") then
+			arm = Instance.new("Model")
+			local p = src:Clone()
+			p.Parent = arm
+			arm.PrimaryPart = p
+		else
+			arm = buildArm(side, skinColor or Color3.fromRGB(204, 142, 105))
+		end
+		arm.Name = side .. "Arm"
+		clean(arm, true)
+		result[side] = arm
+	end
+	return result.Right, result.Left
+end
+
+return Models
+]]></ProtectedString></Properties></Item>
+<Item class="ModuleScript" referent="RBX16"><Properties><string name="Name">Effects</string><ProtectedString name="Source"><![CDATA[-- All particles and visual effects (client side).
+-- To use your OWN particles: create Assets > Effects > <Name> (a Folder) and put ParticleEmitters in it.
+-- Names: MuzzleFlash, MuzzleSmoke, Impact, Blood. Give an emitter a number attribute "EmitCount".
+local Debris = game:GetService("Debris")
+local RunService = game:GetService("RunService")
+local assets = script.Parent:WaitForChild("Assets")
+local Effects = {}
+
+local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
+local FIRE = "rbxasset://textures/particles/fire_main.dds"
+
+local folder = Instance.new("Folder")
+folder.Name = "GunEffects"
+folder.Parent = workspace
+Effects.Folder = folder
+
+local function seq(a, b)
+	return NumberSequence.new(a, b)
+end
+
+local function emitter(parent, props, count)
+	local e = Instance.new("ParticleEmitter")
+	e.Enabled = false
+	e.Rate = 0
+	for key, value in pairs(props) do
+		e[key] = value
+	end
+	e:SetAttribute("EmitCount", count)
+	e.Parent = parent
+	return e
+end
+
+local function custom(name, parent)
+	local f = assets:FindFirstChild("Effects")
+	f = f and f:FindFirstChild(name)
+	if not f then
+		return false
+	end
+	for _, e in ipairs(f:GetChildren()) do
+		if e:IsA("ParticleEmitter") then
+			local c = e:Clone()
+			c.Enabled = false
+			c.Parent = parent
+		end
+	end
+	return true
+end
+
+local function burst(parent)
+	for _, e in ipairs(parent:GetChildren()) do
+		if e:IsA("ParticleEmitter") then
+			e:Emit(e:GetAttribute("EmitCount") or 10)
+		end
+	end
+end
+
+-- Emitters are made once per muzzle and reused.
+local function muzzleHolder(muzzle, name, size)
+	local holder = Instance.new("Attachment")
+	holder.Name = name
+	holder.CFrame = muzzle.CFrame
+	holder.Parent = muzzle.Parent
+	local link = Instance.new("ObjectValue")
+	link.Name = name
+	link.Value = holder
+	link.Parent = muzzle
+	if name == "MuzzleFlash" then
+		if not custom(name, holder) then
+			emitter(holder, {
+				Texture = FIRE, LightEmission = 1, LockedToPart = true,
+				Color = ColorSequence.new(Color3.fromRGB(255, 230, 160), Color3.fromRGB(255, 110, 20)),
+				Size = seq(0.7 * size, 0.1), Transparency = seq(0.1, 1),
+				Lifetime = NumberRange.new(0.03, 0.06), Speed = NumberRange.new(2, 8),
+				Rotation = NumberRange.new(0, 360), EmissionDirection = Enum.NormalId.Front,
+				SpreadAngle = Vector2.new(15, 15),
+			}, 6)
+			emitter(holder, {
+				Texture = SPARK, LightEmission = 1,
+				Color = ColorSequence.new(Color3.fromRGB(255, 190, 80)),
+				Size = seq(0.12 * size, 0), Lifetime = NumberRange.new(0.05, 0.14),
+				Speed = NumberRange.new(20, 40), SpreadAngle = Vector2.new(22, 22),
+				EmissionDirection = Enum.NormalId.Front,
+			}, 8)
+		end
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(255, 180, 90)
+		light.Range = 14 * size
+		light.Brightness = 3
+		light.Enabled = false
+		light.Parent = holder
+	elseif not custom(name, holder) then
+		emitter(holder, {
+			Texture = SMOKE, Color = ColorSequence.new(Color3.fromRGB(190, 190, 190)),
+			Size = seq(0.15 * size, 1.1 * size), Transparency = seq(0.8, 1),
+			Lifetime = NumberRange.new(0.3, 0.8), Speed = NumberRange.new(1, 4), Drag = 3,
+			Acceleration = Vector3.new(0, 2, 0), SpreadAngle = Vector2.new(15, 15),
+			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-60, 60),
+			EmissionDirection = Enum.NormalId.Front,
+		}, 2)
+	end
+	return holder
+end
+
+local function find(muzzle, name, size)
+	local link = muzzle:FindFirstChild(name)
+	if link and link:IsA("ObjectValue") and link.Value then
+		return link.Value
+	end
+	return muzzleHolder(muzzle, name, size)
+end
+
+function Effects.muzzle(muzzle, size)
+	local flash = find(muzzle, "MuzzleFlash", size)
+	local smoke = find(muzzle, "MuzzleSmoke", size)
+	-- keep following the muzzle
+	flash.CFrame = muzzle.CFrame
+	smoke.CFrame = muzzle.CFrame
+	burst(flash)
+	burst(smoke)
+	local light = flash:FindFirstChildOfClass("PointLight")
+	if light then
+		light.Enabled = true
+		task.delay(0.045, function()
+			light.Enabled = false
+		end)
+	end
+end
+
+local function fxPart(name, size, cf)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cf
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Parent = folder
+	return p
+end
+
+function Effects.tracer(from, to, color)
+	local offset = to - from
+	local dist = offset.Magnitude
+	if dist < 8 then
+		return
+	end
+	local dir = offset.Unit
+	local length = math.min(10, dist / 2)
+	local p = fxPart("Tracer", Vector3.new(0.06, 0.06, length), CFrame.lookAt(from, to))
+	p.Material = Enum.Material.Neon
+	p.Color = color
+	p.Transparency = 0.2
+	local travelled = length / 2
+	local conn
+	conn = RunService.RenderStepped:Connect(function(dt)
+		travelled = travelled + dt * 1400
+		if travelled >= dist - length / 2 then
+			conn:Disconnect()
+			p:Destroy()
+			return
+		end
+		local pos = from + dir * travelled
+		p.CFrame = CFrame.lookAt(pos, pos + dir)
+	end)
+end
+
+function Effects.shell(cf)
+	local p = fxPart("Shell", Vector3.new(0.07, 0.07, 0.2), cf)
+	p.Material = Enum.Material.Metal
+	p.Color = Color3.fromRGB(205, 160, 70)
+	local velocity = cf.RightVector * (7 + math.random() * 4) + cf.UpVector * (4 + math.random() * 3)
+	local pos, age = cf.Position, 0
+	local conn
+	conn = RunService.RenderStepped:Connect(function(dt)
+		age = age + dt
+		velocity = velocity + Vector3.new(0, -55, 0) * dt
+		pos = pos + velocity * dt
+		p.CFrame = CFrame.new(pos) * CFrame.Angles(age * 18, age * 11, 0)
+		if age > 0.9 then
+			conn:Disconnect()
+			p:Destroy()
+		end
+	end)
+end
+
+local holes = {}
+
+function Effects.impact(position, normal, hitPart, isFlesh)
+	local up = normal.Unit
+	local right = up:Cross(math.abs(up.Y) < 0.99 and Vector3.yAxis or Vector3.xAxis).Unit
+	local anchor = fxPart("Impact", Vector3.new(0.05, 0.05, 0.05), CFrame.fromMatrix(position, right, up))
+	anchor.Transparency = 1
+	local at = Instance.new("Attachment")
+	at.Parent = anchor
+	Debris:AddItem(anchor, 2)
+
+	if isFlesh then
+		if not custom("Blood", at) then
+			emitter(at, {
+				Texture = SMOKE, Color = ColorSequence.new(Color3.fromRGB(130, 5, 5)),
+				Size = seq(0.3, 1), Transparency = seq(0.2, 1), Lifetime = NumberRange.new(0.15, 0.4),
+				Speed = NumberRange.new(4, 10), Drag = 5, SpreadAngle = Vector2.new(35, 35),
+				Rotation = NumberRange.new(0, 360),
+			}, 8)
+		end
+		task.defer(burst, at)
+		return
+	end
+
+	local color = Color3.fromRGB(150, 140, 125)
+	local metal = false
+	if hitPart and hitPart ~= workspace.Terrain then
+		color = hitPart.Color
+		local m = hitPart.Material
+		metal = m == Enum.Material.Metal or m == Enum.Material.DiamondPlate or m == Enum.Material.CorrodedMetal
+	end
+
+	if not custom("Impact", at) then
+		emitter(at, { -- sparks
+			Texture = SPARK, LightEmission = 1, Color = ColorSequence.new(Color3.fromRGB(255, 200, 110)),
+			Size = seq(0.18, 0), Lifetime = NumberRange.new(0.1, 0.3), Speed = NumberRange.new(14, 34),
+			SpreadAngle = Vector2.new(55, 55), Acceleration = Vector3.new(0, -60, 0),
+		}, metal and 18 or 5)
+		emitter(at, { -- dust puff
+			Texture = SMOKE, Color = ColorSequence.new(color), Size = seq(0.3, 2.2),
+			Transparency = seq(0.4, 1), Lifetime = NumberRange.new(0.35, 0.9),
+			Speed = NumberRange.new(3, 10), Drag = 6, SpreadAngle = Vector2.new(25, 25),
+			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-40, 40),
+		}, metal and 3 or 8)
+		emitter(at, { -- debris chips
+			Texture = SPARK, Color = ColorSequence.new(color:Lerp(Color3.new(), 0.4)),
+			Size = seq(0.14, 0.05), Lifetime = NumberRange.new(0.3, 0.6), Speed = NumberRange.new(8, 18),
+			SpreadAngle = Vector2.new(45, 45), Acceleration = Vector3.new(0, -70, 0),
+		}, 7)
+	end
+	task.defer(burst, at)
+
+	-- bullet hole (anchored world geometry only)
+	if hitPart and hitPart ~= workspace.Terrain and hitPart.Anchored then
+		local hole = fxPart("Hole", Vector3.new(0.22, 0.02, 0.22), anchor.CFrame + up * 0.01)
+		hole.Color = Color3.fromRGB(18, 16, 14)
+		hole.Material = Enum.Material.Slate
+		local mesh = Instance.new("CylinderMesh")
+		mesh.Parent = hole
+		table.insert(holes, hole)
+		if #holes > 60 then
+			table.remove(holes, 1):Destroy()
+		end
+		Debris:AddItem(hole, 15)
+	end
+end
+
+return Effects
+]]></ProtectedString></Properties></Item>
+<Item class="ModuleScript" referent="RBX17"><Properties><string name="Name">Audio</string><ProtectedString name="Source"><![CDATA[-- Plays a sound entry like { Id = "...", Volume = 1, Pitch = 1 }
+local Debris = game:GetService("Debris")
+local SoundService = game:GetService("SoundService")
+local Audio = {}
+
+-- position = nil plays it flat (for you); a Vector3 plays it in the world (for others)
+function Audio.play(info, position)
+	if not info or not info.Id or info.Id == "" then
+		return
+	end
+	local s = Instance.new("Sound")
+	s.SoundId = info.Id
+	s.Volume = info.Volume or 0.5
+	s.PlaybackSpeed = (info.Pitch or 1) * (0.96 + math.random() * 0.08)
+	local holder = s
+	if position then
+		holder = Instance.new("Attachment")
+		holder.WorldPosition = position
+		holder.Parent = workspace.Terrain
+		s.RollOffMinDistance = 15
+		s.RollOffMaxDistance = 600
+		s.RollOffMode = Enum.RollOffMode.InverseTapered
+		s.Parent = holder
+	else
+		s.Parent = SoundService
+	end
+	s:Play()
+	Debris:AddItem(holder, 4)
+end
+
+return Audio
+]]></ProtectedString></Properties></Item>
+<Item class="Folder" referent="RBX7"><Properties><string name="Name">Guns</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">M4</string><ProtectedString name="Source"><![CDATA[-- Assault rifle
+-- To ADD A GUN: duplicate this ModuleScript, rename it, edit the numbers,
+-- then add the new name to Settings.Loadout.
+return {
+	DisplayName = "M4A1",
+
+	-- Model: put a Model with this name in Assets > GunModels.
+	-- If there is none, a placeholder of the "Style" below is built for you.
+	ModelName = "M4",
+	Style = "Rifle",
+
+	FireMode = "Auto",     -- "Auto", "Semi" or "Burst"
+	BurstCount = 3,
+	RPM = 780,
+	Pellets = 1,
+
+	Damage = 28,
+	MinDamage = 19,
+	FalloffStart = 100,
+	FalloffEnd = 300,
+	Range = 1000,
+	HeadMultiplier = 1.5,
+	LimbMultiplier = 0.85,
+
+	MagSize = 30,
+	ReserveAmmo = 150,
+	ReloadTime = 1.9,        -- seconds (per shell if ShellReload)
+	ShellReload = false,
+	EquipTime = 0.45,
+
+	AimTime = 0.22,          -- seconds to aim down sights
+	AimFOV = 58,
+	AimDistance = 1.1,      -- how far the sight sits from your eye
+	Scope = false,
+	SprintToFire = 0.18,
+
+	HipSpread = 2.4,         -- degrees
+	AimSpread = 0.12,
+	MoveSpread = 1.5,
+	Bloom = 0.18,             -- extra spread per shot
+
+	RecoilUp = 0.55,          -- camera climb per shot, degrees
+	RecoilSide = 0.28,
+	RecoilShake = 1,
+	KickBack = 0.18,           -- how far the gun jumps toward you
+	KickRotate = 3.5,
+
+	HipOffset = CFrame.new(0.65, -0.65, -1.3),
+	SprintOffset = CFrame.new(0.1, -0.15, 0.1) * CFrame.Angles(math.rad(-12), math.rad(38), math.rad(12)),
+
+	TracerColor = Color3.fromRGB(255, 205, 120),
+	MuzzleSize = 1,
+	EjectShells = true,
+
+	-- Paste your own "rbxassetid://..." ids here. These are built-in placeholders.
+	Sounds = {
+		Fire   = { Id = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.8, Pitch = 1.5 },
+		Reload = { Id = "rbxasset://sounds/action_get_up.mp3", Volume = 0.6, Pitch = 1.2 },
+		Equip  = { Id = "rbxasset://sounds/action_get_up.mp3", Volume = 0.4, Pitch = 1.6 },
+		Empty  = { Id = "rbxasset://sounds/electronicpingshort.wav", Volume = 0.2, Pitch = 0.4 },
+	},
+}
+]]></ProtectedString></Properties></Item>
+<Item class="ModuleScript" referent="RBX2"><Properties><string name="Name">MP5</string><ProtectedString name="Source"><![CDATA[-- Submachine gun
+-- To ADD A GUN: duplicate this ModuleScript, rename it, edit the numbers,
+-- then add the new name to Settings.Loadout.
+return {
+	DisplayName = "MP5",
+
+	-- Model: put a Model with this name in Assets > GunModels.
+	-- If there is none, a placeholder of the "Style" below is built for you.
+	ModelName = "MP5",
+	Style = "SMG",
+
+	FireMode = "Auto",     -- "Auto", "Semi" or "Burst"
+	BurstCount = 3,
+	RPM = 900,
+	Pellets = 1,
+
+	Damage = 23,
+	MinDamage = 13,
+	FalloffStart = 45,
+	FalloffEnd = 150,
+	Range = 600,
+	HeadMultiplier = 1.5,
+	LimbMultiplier = 0.85,
+
+	MagSize = 32,
+	ReserveAmmo = 192,
+	ReloadTime = 1.6,        -- seconds (per shell if ShellReload)
+	ShellReload = false,
+	EquipTime = 0.35,
+
+	AimTime = 0.17,          -- seconds to aim down sights
+	AimFOV = 63,
+	AimDistance = 1.1,      -- how far the sight sits from your eye
+	Scope = false,
+	SprintToFire = 0.12,
+
+	HipSpread = 1.7,         -- degrees
+	AimSpread = 0.3,
+	MoveSpread = 1.5,
+	Bloom = 0.14,             -- extra spread per shot
+
+	RecoilUp = 0.4,          -- camera climb per shot, degrees
+	RecoilSide = 0.3,
+	RecoilShake = 0.8,
+	KickBack = 0.13,           -- how far the gun jumps toward you
+	KickRotate = 2.8,
+
+	HipOffset = CFrame.new(0.65, -0.65, -1.3),
+	SprintOffset = CFrame.new(0.1, -0.15, 0.1) * CFrame.Angles(math.rad(-12), math.rad(38), math.rad(12)),
+
+	TracerColor = Color3.fromRGB(255, 205, 120),
+	MuzzleSize = 0.8,
+	EjectShells = true,
+
+	-- Paste your own "rbxassetid://..." ids here. These are built-in placeholders.
+	Sounds = {
+		Fire   = { Id = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.8, Pitch = 1.8 },
+		Reload = { Id = "rbxasset://sounds/action_get_up.mp3", Volume = 0.6, Pitch = 1.2 },
+		Equip  = { Id = "rbxasset://sounds/action_get_up.mp3", Volume = 0.4, Pitch = 1.6 },
+		Empty  = { Id = "rbxasset://sounds/electronicpingshort.wav", Volume = 0.2, Pitch = 0.4 },
+	},
+}
+]]></ProtectedString></Properties></Item>
+<Item class="ModuleScript" referent="RBX3"><Properties><string name="Name">Pistol</string><ProtectedString name="Source"><![CDATA[-- Sidearm
+-- To ADD A GUN: duplicate this ModuleScript, rename it, edit the numbers,
+-- then add the new name to Settings.Loadout.
+return {
+	DisplayName = "X16",
+
+	-- Model: put a Model with this name in Assets > GunModels.
+	-- If there is none, a placeholder of the "Style" below is built for you.
+	ModelName = "Pistol",
+	Style = "Pistol",
+
+	FireMode = "Semi",     -- "Auto", "Semi" or "Burst"
+	BurstCount = 3,
+	RPM = 420,
+	Pellets = 1,
+
+	Damage = 32,
+	MinDamage = 20,
+	FalloffStart = 40,
+	FalloffEnd = 120,
+	Range = 500,
+	HeadMultiplier = 1.5,
+	LimbMultiplier = 0.85,
+
+	MagSize = 15,
+	ReserveAmmo = 75,
+	ReloadTime = 1.3,        -- seconds (per shell if ShellReload)
+	ShellReload = false,
+	EquipTime = 0.25,
+
+	AimTime = 0.13,          -- seconds to aim down sights
+	AimFOV = 68,
+	AimDistance = 1.1,      -- how far the sight sits from your eye
+	Scope = false,
+	SprintToFire = 0.08,
+
+	HipSpread = 1.8,         -- degrees
+	AimSpread = 0.25,
+	MoveSpread = 1.5,
+	Bloom = 0.4,             -- extra spread per shot
+
+	RecoilUp = 1.1,          -- camera climb per shot, degrees
+	RecoilSide = 0.35,
+	RecoilShake = 1,
+	KickBack = 0.2,           -- how far the gun jumps toward you
+	KickRotate = 9,
+
+	HipOffset = CFrame.new(0.6, -0.6, -1.5),
+	SprintOffset = CFrame.new(0.1, -0.15, 0.1) * CFrame.Angles(math.rad(-12), math.rad(38), math.rad(12)),
+
+	TracerColor = Color3.fromRGB(255, 205, 120),
+	MuzzleSize = 0.7,
+	EjectShells = true,
+
+	-- Paste your own "rbxassetid://..." ids here. These are built-in placeholders.
+	Sounds = {
+		Fire   = { Id = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.8, Pitch = 1.7 },
+		Reload = { Id = "rbxasset://sounds/action_get_up.mp3", Volume = 0.6, Pitch = 1.2 },
+		Equip  = { Id = "rbxasset://sounds/action_get_up.mp3", Volume = 0.4, Pitch = 1.6 },
+		Empty  = { Id = "rbxasset://sounds/electronicpingshort.wav", Volume = 0.2, Pitch = 0.4 },
+	},
+}
+]]></ProtectedString></Properties></Item>
+<Item class="ModuleScript" referent="RBX4"><Properties><string name="Name">Shotgun</string><ProtectedString name="Source"><![CDATA[-- Pump shotgun
+-- To ADD A GUN: duplicate this ModuleScript, rename it, edit the numbers,
+-- then add the new name to Settings.Loadout.
+return {
+	DisplayName = "M870",
+
+	-- Model: put a Model with this name in Assets > GunModels.
+	-- If there is none, a placeholder of the "Style" below is built for you.
+	ModelName = "Shotgun",
+	Style = "Shotgun",
+
+	FireMode = "Semi",     -- "Auto", "Semi" or "Burst"
+	BurstCount = 3,
+	RPM = 75,
+	Pellets = 9,
+
+	Damage = 16,
+	MinDamage = 4,
+	FalloffStart = 20,
+	FalloffEnd = 70,
+	Range = 200,
+	HeadMultiplier = 1.5,
+	LimbMultiplier = 0.85,
+
+	MagSize = 7,
+	ReserveAmmo = 35,
+	ReloadTime = 0.5,        -- seconds (per shell if ShellReload)
+	ShellReload = true,
+	EquipTime = 0.55,
+
+	AimTime = 0.25,          -- seconds to aim down sights
+	AimFOV = 65,
+	AimDistance = 1.1,      -- how far the sight sits from your eye
+	Scope = false,
+	SprintToFire = 0.2,
+
+	HipSpread = 4.2,         -- degrees
+	AimSpread = 2.8,
+	MoveSpread = 1.5,
+	Bloom = 0,             -- extra spread per shot
+
+	RecoilUp = 3.2,          -- camera climb per shot, degrees
+	RecoilSide = 0.8,
+	RecoilShake = 2.4,
+	KickBack = 0.5,           -- how far the gun jumps toward you
+	KickRotate = 12,
+
+	HipOffset = CFrame.new(0.65, -0.65, -1.3),
+	SprintOffset = CFrame.new(0.1, -0.15, 0.1) * CFrame.Angles(math.rad(-12), math.rad(38), math.rad(12)),
+
+	TracerColor = Color3.fromRGB(255, 205, 120),
+	MuzzleSize = 1.7,
+	EjectShells = true,
+
+	-- Paste your own "rbxassetid://..." ids here. These are built-in placeholders.
+	Sounds = {
+		Fire   = { Id = "rbxasset://sounds/action_jump_land.mp3", Volume = 1, Pitch = 0.9 },
+		Reload = { Id = "rbxasset://sounds/action_get_up.mp3", Volume = 0.6, Pitch = 1.2 },
+		Equip  = { Id = "rbxasset://sounds/action_get_up.mp3", Volume = 0.4, Pitch = 1.6 },
+		Empty  = { Id = "rbxasset://sounds/electronicpingshort.wav", Volume = 0.2, Pitch = 0.4 },
+	},
+}
+]]></ProtectedString></Properties></Item>
+<Item class="ModuleScript" referent="RBX5"><Properties><string name="Name">Sniper</string><ProtectedString name="Source"><![CDATA[-- Bolt-action sniper
+-- To ADD A GUN: duplicate this ModuleScript, rename it, edit the numbers,
+-- then add the new name to Settings.Loadout.
+return {
+	DisplayName = "Kar98",
+
+	-- Model: put a Model with this name in Assets > GunModels.
+	-- If there is none, a placeholder of the "Style" below is built for you.
+	ModelName = "Sniper",
+	Style = "Sniper",
+
+	FireMode = "Semi",     -- "Auto", "Semi" or "Burst"
+	BurstCount = 3,
+	RPM = 48,
+	Pellets = 1,
+
+	Damage = 95,
+	MinDamage = 80,
+	FalloffStart = 300,
+	FalloffEnd = 800,
+	Range = 2000,
+	HeadMultiplier = 2.5,
+	LimbMultiplier = 0.85,
+
+	MagSize = 5,
+	ReserveAmmo = 25,
+	ReloadTime = 2.6,        -- seconds (per shell if ShellReload)
+	ShellReload = false,
+	EquipTime = 0.65,
+
+	AimTime = 0.35,          -- seconds to aim down sights
+	AimFOV = 22,
+	AimDistance = 1.1,      -- how far the sight sits from your eye
+	Scope = true,
+	SprintToFire = 0.28,
+
+	HipSpread = 6,         -- degrees
+	AimSpread = 0,
+	MoveSpread = 1.5,
+	Bloom = 0,             -- extra spread per shot
+
+	RecoilUp = 4,          -- camera climb per shot, degrees
+	RecoilSide = 0.7,
+	RecoilShake = 2.6,
+	KickBack = 0.6,           -- how far the gun jumps toward you
+	KickRotate = 10,
+
+	HipOffset = CFrame.new(0.65, -0.65, -1.3),
+	SprintOffset = CFrame.new(0.1, -0.15, 0.1) * CFrame.Angles(math.rad(-12), math.rad(38), math.rad(12)),
+
+	TracerColor = Color3.fromRGB(255, 205, 120),
+	MuzzleSize = 1.5,
+	EjectShells = true,
+
+	-- Paste your own "rbxassetid://..." ids here. These are built-in placeholders.
+	Sounds = {
+		Fire   = { Id = "rbxasset://sounds/action_jump_land.mp3", Volume = 1, Pitch = 0.75 },
+		Reload = { Id = "rbxasset://sounds/action_get_up.mp3", Volume = 0.6, Pitch = 1.2 },
+		Equip  = { Id = "rbxasset://sounds/action_get_up.mp3", Volume = 0.4, Pitch = 1.6 },
+		Empty  = { Id = "rbxasset://sounds/electronicpingshort.wav", Volume = 0.2, Pitch = 0.4 },
+	},
+}
+]]></ProtectedString></Properties></Item>
+<Item class="ModuleScript" referent="RBX6"><Properties><string name="Name">AK47</string><ProtectedString name="Source"><![CDATA[-- Assault rifle
+-- To ADD A GUN: duplicate this ModuleScript, rename it, edit the numbers,
+-- then add the new name to Settings.Loadout.
+return {
+	DisplayName = "AK-47",
+
+	-- Model: put a Model with this name in Assets > GunModels.
+	-- If there is none, a placeholder of the "Style" below is built for you.
+	ModelName = "AK47",
+	Style = "Rifle",
+
+	FireMode = "Auto",     -- "Auto", "Semi" or "Burst"
+	BurstCount = 3,
+	RPM = 600,
+	Pellets = 1,
+
+	Damage = 34,
+	MinDamage = 24,
+	FalloffStart = 100,
+	FalloffEnd = 300,
+	Range = 1000,
+	HeadMultiplier = 1.5,
+	LimbMultiplier = 0.85,
+
+	MagSize = 30,
+	ReserveAmmo = 120,
+	ReloadTime = 1.9,        -- seconds (per shell if ShellReload)
+	ShellReload = false,
+	EquipTime = 0.45,
+
+	AimTime = 0.22,          -- seconds to aim down sights
+	AimFOV = 58,
+	AimDistance = 1.1,      -- how far the sight sits from your eye
+	Scope = false,
+	SprintToFire = 0.18,
+
+	HipSpread = 2.4,         -- degrees
+	AimSpread = 0.12,
+	MoveSpread = 1.5,
+	Bloom = 0.18,             -- extra spread per shot
+
+	RecoilUp = 0.75,          -- camera climb per shot, degrees
+	RecoilSide = 0.28,
+	RecoilShake = 1,
+	KickBack = 0.18,           -- how far the gun jumps toward you
+	KickRotate = 3.5,
+
+	HipOffset = CFrame.new(0.65, -0.65, -1.3),
+	SprintOffset = CFrame.new(0.1, -0.15, 0.1) * CFrame.Angles(math.rad(-12), math.rad(38), math.rad(12)),
+
+	TracerColor = Color3.fromRGB(255, 205, 120),
+	MuzzleSize = 1,
+	EjectShells = true,
+
+	-- Paste your own "rbxassetid://..." ids here. These are built-in placeholders.
+	Sounds = {
+		Fire   = { Id = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.8, Pitch = 1.5 },
+		Reload = { Id = "rbxasset://sounds/action_get_up.mp3", Volume = 0.6, Pitch = 1.2 },
+		Equip  = { Id = "rbxasset://sounds/action_get_up.mp3", Volume = 0.4, Pitch = 1.6 },
+		Empty  = { Id = "rbxasset://sounds/electronicpingshort.wav", Volume = 0.2, Pitch = 0.4 },
+	},
+}
+]]></ProtectedString></Properties></Item>
+</Item>
+<Item class="Folder" referent="RBX11"><Properties><string name="Name">Assets</string></Properties><Item class="Folder" referent="RBX8"><Properties><string name="Name">GunModels</string></Properties></Item>
+<Item class="Folder" referent="RBX9"><Properties><string name="Name">Arms</string></Properties></Item>
+<Item class="Folder" referent="RBX10"><Properties><string name="Name">Effects</string></Properties></Item>
+</Item>
+</Item>
+</Item>
+<Item class="ServerScriptService" referent="RBX28"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX19"><Properties><string name="Name">GunServer</string><ProtectedString name="Source"><![CDATA[-- Server: owns ammo and damage. Clients only ask.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local system = ReplicatedStorage:WaitForChild("GunSystem")
+local Settings = require(system.Settings)
+local Ballistics = require(system.Ballistics)
+local Models = require(system.Models)
+
+local Guns = {}
+for _, module in ipairs(system.Guns:GetChildren()) do
+	if module:IsA("ModuleScript") then
+		Guns[module.Name] = require(module)
+	end
+end
+
+local remote = Instance.new("RemoteEvent")
+remote.Name = "GunRemote"
+remote.Parent = system
+
+local states = {}
+
+local function newState()
+	local state = { ammo = {}, reserve = {}, equipped = nil, tokens = 3, lastShot = os.clock(), reloadId = 0, reloading = false }
+	for _, name in ipairs(Settings.Loadout) do
+		local gun = Guns[name]
+		if gun then
+			state.ammo[name] = gun.MagSize
+			state.reserve[name] = gun.ReserveAmmo
+		else
+			warn("[GunSystem] Loadout has '" .. name .. "' but there is no module with that name in Guns")
+		end
+	end
+	return state
+end
+
+local function sync(player, name)
+	local s = states[player]
+	if s and name and s.ammo[name] then
+		remote:FireClient(player, "Ammo", name, s.ammo[name], s.reserve[name])
+	end
+end
+
+local function isVector(v)
+	return typeof(v) == "Vector3" and v.X == v.X and v.Y == v.Y and v.Z == v.Z and v.Magnitude < 1e6
+end
+
+local function cancelReload(s)
+	s.reloadId = s.reloadId + 1
+	s.reloading = false
+end
+
+-- gun other players see
+local function showWorldModel(player, name)
+	local character = player.Character
+	if not character then
+		return
+	end
+	local old = character:FindFirstChild("WorldGun")
+	if old then
+		old:Destroy()
+	end
+	local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
+	if not hand then
+		return
+	end
+	local model = Models.getGun(Guns[name], false)
+	model.Name = "WorldGun"
+	local drop = hand.Name == "Right Arm" and -1 or -0.15
+	model:PivotTo(hand.CFrame * CFrame.new(0, drop, 0))
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = hand
+	weld.Part1 = model.PrimaryPart
+	weld.Parent = model.PrimaryPart
+	model.Parent = character
+end
+
+local function reload(player, s, name)
+	local gun = Guns[name]
+	if s.reloading or s.ammo[name] >= gun.MagSize or s.reserve[name] <= 0 then
+		return
+	end
+	s.reloading = true
+	s.reloadId = s.reloadId + 1
+	local id = s.reloadId
+	task.spawn(function()
+		while true do
+			task.wait(gun.ReloadTime * 0.9) -- small allowance for network jitter
+			if states[player] ~= s or s.reloadId ~= id then
+				return
+			end
+			local need = gun.MagSize - s.ammo[name]
+			local amount = math.min(gun.ShellReload and 1 or need, s.reserve[name])
+			s.ammo[name] = s.ammo[name] + amount
+			s.reserve[name] = s.reserve[name] - amount
+			if not gun.ShellReload or s.ammo[name] >= gun.MagSize or s.reserve[name] <= 0 then
+				break
+			end
+		end
+		s.reloading = false
+		sync(player, name)
+	end)
+end
+
+local function validHit(origin, direction, hit, gun, shooter)
+	if type(hit) ~= "table" then
+		return nil
+	end
+	local part, pos = hit.part, hit.position
+	if typeof(part) ~= "Instance" or not part:IsA("BasePart") or not part:IsDescendantOf(workspace) or not isVector(pos) then
+		return nil
+	end
+	local humanoid, model = Ballistics.getHumanoid(part)
+	if not humanoid or model == shooter.Character or humanoid.Health <= 0 then
+		return nil
+	end
+	local offset = pos - origin
+	if offset.Magnitude > gun.Range + 5 then
+		return nil
+	end
+	if offset.Magnitude > 3 and offset.Unit:Dot(direction) < 0.98 then
+		return nil
+	end
+	-- the claimed point must be near where the server has that part (allows for lag)
+	if (pos - part.Position).Magnitude > part.Size.Magnitude / 2 + 6 then
+		return nil
+	end
+	-- no shooting through walls
+	local ignore = { shooter.Character }
+	for _ = 1, 8 do
+		local block = Ballistics.cast(origin, offset * 0.98, ignore)
+		if not block then
+			break
+		end
+		local _, blockModel = Ballistics.getHumanoid(block.Instance)
+		if not blockModel then
+			return nil
+		end
+		table.insert(ignore, blockModel)
+	end
+	local targetPlayer = Players:GetPlayerFromCharacter(model)
+	if targetPlayer and not Settings.FriendlyFire and shooter.Team and targetPlayer.Team == shooter.Team then
+		return nil
+	end
+	if model:FindFirstChildOfClass("ForceField") then
+		return nil
+	end
+	return humanoid, part, offset.Magnitude
+end
+
+local function fire(player, s, name, origin, shots)
+	local gun = Guns[name]
+	local character = player.Character
+	local head = character and character:FindFirstChild("Head")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not head or not humanoid or humanoid.Health <= 0 then
+		return
+	end
+	if not isVector(origin) or (origin - head.Position).Magnitude > 10 or type(shots) ~= "table" then
+		return
+	end
+	if s.reloading then
+		cancelReload(s)
+	end
+	-- fire rate limit that tolerates packets arriving in bunches
+	local now = os.clock()
+	s.tokens = math.min(4, s.tokens + (now - s.lastShot) * (gun.RPM / 60) * 1.15)
+	s.lastShot = now
+	if s.tokens < 1 or s.ammo[name] <= 0 then
+		sync(player, name)
+		return
+	end
+	s.tokens = s.tokens - 1
+	s.ammo[name] = s.ammo[name] - 1
+
+	local results = {} -- one total per target
+	local ends = {}
+	for i = 1, math.min(#shots, gun.Pellets) do
+		local shot = shots[i]
+		if type(shot) == "table" and isVector(shot.direction) and shot.direction.Magnitude > 0.5 then
+			local direction = shot.direction.Unit
+			table.insert(ends, isVector(shot.position) and shot.position or origin + direction * gun.Range)
+			local target, part, distance = validHit(origin, direction, shot, gun, player)
+			if target then
+				local dmg, isHead = Ballistics.damage(gun, part, distance)
+				local r = results[target] or { damage = 0, head = false, position = shot.position }
+				r.damage = r.damage + dmg
+				r.head = r.head or isHead
+				results[target] = r
+			end
+		end
+	end
+
+	for target, r in pairs(results) do
+		if target.Health > 0 then
+			target:TakeDamage(r.damage)
+			local killed = target.Health <= 0
+			remote:FireClient(player, "Hit", r.damage, r.head, killed, r.position, target.Parent.Name)
+		end
+	end
+
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other ~= player then
+			remote:FireClient(other, "Fx", character, name, ends)
+		end
+	end
+end
+
+remote.OnServerEvent:Connect(function(player, action, name, a, b)
+	local s = states[player]
+	if not s then
+		return
+	end
+	if action == "Sync" then
+		for gunName in pairs(s.ammo) do
+			sync(player, gunName)
+		end
+		return
+	end
+	if type(name) ~= "string" or not s.ammo[name] then
+		return
+	end
+	if action == "Equip" then
+		cancelReload(s)
+		s.equipped = name
+		s.tokens = 2
+		showWorldModel(player, name)
+	elseif name == s.equipped then
+		if action == "Fire" then
+			fire(player, s, name, a, b)
+		elseif action == "Reload" then
+			reload(player, s, name)
+		end
+	end
+end)
+
+local function addPlayer(player)
+	states[player] = newState()
+	player.DevEnableMouseLock = false -- frees the Shift key for sprint
+	player.CharacterAdded:Connect(function()
+		states[player] = newState()
+		for gunName in pairs(states[player].ammo) do
+			sync(player, gunName)
+		end
+	end)
+end
+Players.PlayerAdded:Connect(addPlayer)
+for _, p in ipairs(Players:GetPlayers()) do
+	addPlayer(p)
+end
+Players.PlayerRemoving:Connect(function(player)
+	states[player] = nil
+end)
+
+-- Practice targets in front of the spawn
+if Settings.SpawnTestDummies then
+	local spawnPoint = workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+	local base = spawnPoint and spawnPoint.Position or Vector3.new(0, 1, 0)
+	local function dummy(pos)
+		local ok, model = pcall(function()
+			return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+		end)
+		if not ok then
+			warn("[GunSystem] Could not create test dummy: " .. tostring(model))
+			return
+		end
+		model.Name = "Dummy"
+		for _, d in ipairs(model:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Color = Color3.fromRGB(170, 90, 60)
+			end
+		end
+		model:PivotTo(CFrame.lookAt(pos, Vector3.new(base.X, pos.Y, base.Z)))
+		model.HumanoidRootPart.Anchored = true
+		model.Parent = workspace
+		model.Humanoid.Died:Connect(function()
+			task.wait(3)
+			model:Destroy()
+			dummy(pos)
+		end)
+	end
+	task.spawn(function()
+		for i, distance in ipairs({ 30, 60, 120 }) do
+			dummy(base + Vector3.new((i - 2) * 10, 3.5, -distance))
+		end
+	end)
+end
+]]></ProtectedString></Properties></Item>
+</Item>
+<Item class="StarterPlayer" referent="RBX30"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX29"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX21"><Properties><string name="Name">GunClient</string><ProtectedString name="Source"><![CDATA[-- Client: input, movement, viewmodel, shooting feel.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local system = ReplicatedStorage:WaitForChild("GunSystem")
+local Settings = require(system:WaitForChild("Settings"))
+local Spring = require(system:WaitForChild("Spring"))
+local Ballistics = require(system:WaitForChild("Ballistics"))
+local Models = require(system:WaitForChild("Models"))
+local Effects = require(system:WaitForChild("Effects"))
+local Audio = require(system:WaitForChild("Audio"))
+local remote = system:WaitForChild("GunRemote")
+local HUD = require(script:WaitForChild("HUD"))
+
+local Guns = {}
+for _, module in ipairs(system:WaitForChild("Guns"):GetChildren()) do
+	if module:IsA("ModuleScript") then
+		Guns[module.Name] = require(module)
+	end
+end
+
+local loadout = {}
+for _, name in ipairs(Settings.Loadout) do
+	if Guns[name] then
+		table.insert(loadout, name)
+	end
+end
+assert(#loadout > 0, "[GunSystem] Settings.Loadout has no valid guns")
+
+local player = Players.LocalPlayer
+player.CameraMode = Enum.CameraMode.LockFirstPerson
+local hud = HUD.new(player)
+
+local ammo = {}
+local function resetAmmo()
+	for _, name in ipairs(loadout) do
+		ammo[name] = { mag = Guns[name].MagSize, reserve = Guns[name].ReserveAmmo }
+	end
+end
+resetAmmo()
+
+local character, humanoid, root
+local current, gun, view -- current gun name, its settings, its viewmodel
+local slot = 1
+
+local input = { fire = false, aim = false, sprint = false }
+local state = {
+	crouch = false, slideUntil = 0, slideReady = 0, slideDir = Vector3.zero,
+	aim = 0, sprintAlpha = 0, equipStart = 0, nextShot = 0, burstLeft = 0,
+	reloading = false, reloadStart = 0, bloom = 0, bobTime = 0, bobAlpha = 0,
+	camDrop = 0, triggerUsed = false, fireReadyAt = 0,
+}
+
+local recoilCam = Spring.new(16, 0.75)   -- springs back
+local recoilModel = Spring.new(18, 0.6)  -- x = back, y = pitch, z = roll
+local sway = Spring.new(14, 0.8)
+local landing = Spring.new(12, 0.55)
+local shake = Spring.new(30, 0.35)
+local climb = Vector3.zero               -- recoil that stays until you pull down
+local lastRecoil = Vector3.zero
+
+local function alive()
+	return humanoid and humanoid.Health > 0 and root and root.Parent
+end
+
+local function destroyView()
+	if view then
+		view.gun:Destroy()
+		view.right:Destroy()
+		view.left:Destroy()
+		view = nil
+	end
+end
+
+local function equip(index)
+	if not alive() or not loadout[index] or loadout[index] == current then
+		return
+	end
+	destroyView()
+	slot = index
+	current = loadout[index]
+	gun = Guns[current]
+
+	local skin
+	local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
+	if hand then
+		skin = hand.Color
+	end
+	local model = Models.getGun(gun, true)
+	local right, left = Models.getArms(skin)
+	view = { gun = model, right = right, left = left, parts = {}, mags = {}, hidden = false }
+	local handle = model.PrimaryPart
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") and d.Name == "Mag" then
+			table.insert(view.mags, { part = d, offset = handle.CFrame:ToObjectSpace(d.CFrame) })
+		end
+	end
+	for _, m in ipairs({ model, right, left }) do
+		m.Parent = workspace.CurrentCamera
+		for _, d in ipairs(m:GetDescendants()) do
+			if d:IsA("BasePart") then
+				table.insert(view.parts, d)
+			end
+		end
+	end
+
+	state.reloading = false
+	state.burstLeft = 0
+	state.aim = 0
+	state.equipStart = os.clock()
+	state.fireReadyAt = os.clock() + gun.EquipTime
+	Audio.play(gun.Sounds.Equip)
+	remote:FireServer("Equip", current)
+end
+
+local function startReload()
+	if not view or state.reloading then
+		return
+	end
+	local a = ammo[current]
+	if a.mag >= gun.MagSize or a.reserve <= 0 then
+		return
+	end
+	state.reloading = true
+	state.reloadStart = os.clock()
+	state.burstLeft = 0
+	Audio.play(gun.Sounds.Reload)
+	remote:FireServer("Reload", current)
+end
+
+local function updateReload(now)
+	if not state.reloading or now - state.reloadStart < gun.ReloadTime then
+		return
+	end
+	local a = ammo[current]
+	local amount = math.min(gun.ShellReload and 1 or (gun.MagSize - a.mag), a.reserve)
+	a.mag = a.mag + amount
+	a.reserve = a.reserve - amount
+	if gun.ShellReload and a.mag < gun.MagSize and a.reserve > 0 then
+		state.reloadStart = now
+		Audio.play(gun.Sounds.Reload)
+	else
+		state.reloading = false
+	end
+end
+
+local function spreadDirection(look, degrees)
+	local angle = math.rad(degrees) * math.sqrt(math.random())
+	local around = math.random() * math.pi * 2
+	return (CFrame.lookAt(Vector3.zero, look) * CFrame.Angles(0, 0, around) * CFrame.Angles(angle, 0, 0)).LookVector
+end
+
+local function currentSpread()
+	local base = gun.HipSpread + (gun.AimSpread - gun.HipSpread) * state.aim
+	local speed = root and Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z).Magnitude or 0
+	local moving = math.clamp(speed / Settings.SprintSpeed, 0, 1) * gun.MoveSpread * (1 - state.aim * 0.8)
+	if humanoid.FloorMaterial == Enum.Material.Air then
+		moving = moving + 2
+	end
+	local crouch = state.crouch and 0.75 or 1
+	return (base + moving + state.bloom * (1 - state.aim * 0.6)) * crouch
+end
+
+local function shoot()
+	local a = ammo[current]
+	if a.mag <= 0 then
+		Audio.play(gun.Sounds.Empty)
+		state.burstLeft = 0
+		startReload()
+		return
+	end
+	a.mag = a.mag - 1
+	state.reloading = false
+
+	local camera = workspace.CurrentCamera
+	local origin = camera.CFrame.Position
+	local muzzle = view.gun.PrimaryPart.Muzzle
+	local spread = currentSpread()
+	local shots = {}
+	for i = 1, gun.Pellets do
+		local direction = spreadDirection(camera.CFrame.LookVector, spread)
+		local result = Ballistics.cast(origin, direction * gun.Range, { character, camera, Effects.Folder })
+		local shot = { direction = direction, position = origin + direction * gun.Range }
+		if result then
+			shot.position = result.Position
+			local hum = Ballistics.getHumanoid(result.Instance)
+			if hum then
+				shot.part = result.Instance
+			end
+			if not hum or Settings.ShowBlood then
+				Effects.impact(result.Position, result.Normal, result.Instance, hum ~= nil)
+			end
+		end
+		shots[i] = shot
+		if i <= 4 then
+			Effects.tracer(muzzle.WorldPosition, shot.position, gun.TracerColor)
+		end
+	end
+	remote:FireServer("Fire", current, origin, shots)
+
+	if not (gun.Scope and state.aim > 0.9) then
+		Effects.muzzle(muzzle, gun.MuzzleSize)
+		if gun.EjectShells then
+			Effects.shell(view.gun.PrimaryPart.Eject.WorldCFrame)
+		end
+	end
+	Audio.play(gun.Sounds.Fire)
+
+	-- recoil
+	local control = (1 - state.aim * 0.25) * (state.crouch and 0.8 or 1)
+	local side = (math.random() - 0.5) * 2
+	climb = climb + Vector3.new(math.rad(gun.RecoilUp) * 0.6, math.rad(gun.RecoilSide) * side, 0) * control
+	recoilCam:Impulse(Vector3.new(math.rad(gun.RecoilUp) * 14, math.rad(gun.RecoilSide) * side * 6, 0) * control)
+	recoilModel:Impulse(Vector3.new(gun.KickBack * 22, math.rad(gun.KickRotate) * 22, side * 0.6) * (1 - state.aim * 0.45))
+	shake:Impulse(Vector3.new(0, 0, side * gun.RecoilShake * 0.8))
+	state.bloom = math.min(state.bloom + gun.Bloom, 3)
+	hud:Kick()
+end
+
+local function updateFiring(now)
+	if not view then
+		return
+	end
+	local wants = state.burstLeft > 0 or (input.fire and (gun.FireMode == "Auto" or not state.triggerUsed))
+	if not wants or now < state.nextShot or now < state.fireReadyAt then
+		return
+	end
+	if state.sprintAlpha > 0.35 then
+		return
+	end
+	if state.reloading and not (gun.ShellReload and ammo[current].mag > 0) then
+		return
+	end
+	if gun.FireMode == "Burst" then
+		if state.burstLeft == 0 then
+			state.burstLeft = gun.BurstCount
+		end
+		state.burstLeft = state.burstLeft - 1
+	end
+	state.triggerUsed = true
+	local interval = 60 / gun.RPM
+	-- keeps full fire rate even at low frame rates
+	state.nextShot = math.max(state.nextShot + interval, now + interval - 1 / 60)
+	shoot()
+	if gun.FireMode == "Burst" and state.burstLeft == 0 then
+		state.nextShot = now + interval * 3
+	end
+end
+
+local function sliding()
+	return os.clock() < state.slideUntil
+end
+
+local function crouchPressed()
+	if not alive() then
+		return
+	end
+	local now = os.clock()
+	if sliding() then
+		state.slideUntil = 0
+		state.crouch = false
+		return
+	end
+	local moving = humanoid.MoveDirection.Magnitude > 0.3
+	if state.sprintAlpha > 0.5 and moving and now >= state.slideReady and humanoid.FloorMaterial ~= Enum.Material.Air then
+		state.slideUntil = now + Settings.SlideTime
+		state.slideReady = state.slideUntil + Settings.SlideCooldown
+		state.slideDir = humanoid.MoveDirection.Unit
+		state.crouch = true
+		input.sprint = false
+		Audio.play(Settings.Sounds.Slide)
+	else
+		state.crouch = not state.crouch
+	end
+end
+
+local function setFire(down)
+	input.fire = down
+	if not down then
+		state.triggerUsed = false
+	end
+end
+
+local function setAim(down)
+	if Settings.ToggleAim then
+		if down then
+			input.aim = not input.aim
+		end
+	else
+		input.aim = down
+	end
+end
+
+local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four,
+	Enum.KeyCode.Five, Enum.KeyCode.Six, Enum.KeyCode.Seven, Enum.KeyCode.Eight, Enum.KeyCode.Nine }
+
+local function cycle(step)
+	equip((slot - 1 + step) % #loadout + 1)
+end
+
+UserInputService.InputBegan:Connect(function(obj, processed)
+	-- Shift is checked first because Roblox's shift-lock can claim it
+	if obj.KeyCode == Enum.KeyCode.LeftShift and not UserInputService:GetFocusedTextBox() then
+		input.sprint = true
+		state.crouch = false
+		return
+	end
+	if processed then
+		return
+	end
+	if obj.UserInputType == Enum.UserInputType.MouseButton1 or obj.KeyCode == Enum.KeyCode.ButtonR2 then
+		setFire(true)
+	elseif obj.UserInputType == Enum.UserInputType.MouseButton2 or obj.KeyCode == Enum.KeyCode.ButtonL2 then
+		setAim(true)
+	elseif obj.KeyCode == Enum.KeyCode.R or obj.KeyCode == Enum.KeyCode.ButtonX then
+		startReload()
+	elseif obj.KeyCode == Enum.KeyCode.ButtonL3 then
+		input.sprint = not input.sprint
+		state.crouch = false
+	elseif obj.KeyCode == Enum.KeyCode.C or obj.KeyCode == Enum.KeyCode.ButtonB then
+		crouchPressed()
+	elseif obj.KeyCode == Enum.KeyCode.ButtonY then
+		cycle(1)
+	else
+		local index = table.find(KEYS, obj.KeyCode)
+		if index then
+			equip(index)
+		end
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(obj)
+	if obj.UserInputType == Enum.UserInputType.MouseButton1 or obj.KeyCode == Enum.KeyCode.ButtonR2 then
+		setFire(false)
+	elseif obj.UserInputType == Enum.UserInputType.MouseButton2 or obj.KeyCode == Enum.KeyCode.ButtonL2 then
+		if not Settings.ToggleAim then
+			setAim(false)
+		end
+	elseif obj.KeyCode == Enum.KeyCode.LeftShift then
+		input.sprint = false
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(obj, processed)
+	if not processed and obj.UserInputType == Enum.UserInputType.MouseWheel then
+		cycle(obj.Position.Z > 0 and -1 or 1)
+	end
+end)
+
+UserInputService.JumpRequest:Connect(function()
+	-- slide cancel
+	state.slideUntil = 0
+	state.crouch = false
+end)
+
+local usingTouch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local dragLook = Vector2.zero       -- finger drag on FIRE / AIM this frame
+local lookDelta = Vector2.zero      -- how far the view turned, used for weapon sway
+local lastPitch, lastYaw
+
+player:WaitForChild("PlayerGui").ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
+
+if UserInputService.TouchEnabled then
+	hud:TouchControls({
+		fire = setFire,
+		look = function(delta) dragLook = dragLook + delta end,
+		aim = function(down)
+			if down then
+				input.aim = not input.aim
+			end
+		end,
+		reload = function(down) if down then startReload() end end,
+		crouch = function(down) if down then crouchPressed() end end,
+		sprint = function(down) if down then input.sprint = not input.sprint end end,
+		swap = function(down) if down then cycle(1) end end,
+	})
+end
+hud:SetTouch(usingTouch)
+
+UserInputService.LastInputTypeChanged:Connect(function(kind)
+	local touch = usingTouch
+	if kind == Enum.UserInputType.Touch then
+		touch = true
+	elseif kind == Enum.UserInputType.Keyboard or kind == Enum.UserInputType.MouseButton1
+		or kind == Enum.UserInputType.Gamepad1 then
+		touch = false
+	end
+	if touch ~= usingTouch then
+		usingTouch = touch
+		input.fire, input.aim, input.sprint = false, false, false
+		state.triggerUsed = false
+		hud:SetTouch(touch)
+	end
+end)
+
+-- Handles touch turning: slower while aiming, plus dragging on the buttons
+local function updateLook(camera)
+	local pitch, yaw = camera.CFrame:ToOrientation()
+	if not usingTouch then
+		lookDelta = UserInputService:GetMouseDelta()
+		dragLook = Vector2.zero
+		return
+	end
+	local zoom = math.clamp(gun.AimFOV / Settings.BaseFOV, 0.2, 1) * Settings.TouchAimSensitivity
+	local scale = 1 + (zoom - 1) * state.aim
+	local dPitch, dYaw = 0, 0
+	if lastPitch then
+		dPitch = pitch - lastPitch
+		dYaw = math.atan2(math.sin(yaw - lastYaw), math.cos(yaw - lastYaw))
+	else
+		lastPitch, lastYaw = pitch, yaw
+	end
+	dPitch = (dPitch - dragLook.Y * Settings.TouchDragSensitivity) * scale
+	dYaw = (dYaw - dragLook.X * Settings.TouchDragSensitivity) * scale
+	dragLook = Vector2.zero
+	local newPitch = math.clamp(lastPitch + dPitch, math.rad(-80), math.rad(80))
+	camera.CFrame = CFrame.new(camera.CFrame.Position) * CFrame.fromOrientation(newPitch, lastYaw + dYaw, 0)
+	lookDelta = Vector2.new(-dYaw, -dPitch) * 250
+end
+
+local function approach(value, target, step)
+	if value < target then
+		return math.min(value + step, target)
+	end
+	return math.max(value - step, target)
+end
+
+local function updateMovement(dt)
+	local moving = humanoid.MoveDirection.Magnitude > 0.1
+	local forward = moving and humanoid.MoveDirection:Dot(root.CFrame.LookVector) > 0.5
+	local stickSprint = usingTouch and Settings.MobileAutoSprint and humanoid.MoveDirection.Magnitude > 0.95
+	local sprinting = (input.sprint or Settings.AutoSprint or stickSprint) and forward and not state.crouch
+		and not input.aim and not input.fire and not sliding()
+	state.sprintAlpha = approach(state.sprintAlpha, sprinting and 1 or 0, dt / math.max(gun.SprintToFire, 0.05))
+
+	local speed = Settings.WalkSpeed
+	if state.crouch then
+		speed = Settings.CrouchSpeed
+	elseif sprinting then
+		speed = Settings.SprintSpeed
+	end
+	if input.aim then
+		speed = speed * Settings.AimSpeedMultiplier
+	end
+	humanoid.WalkSpeed = speed
+
+	if sliding() then
+		local t = (state.slideUntil - os.clock()) / Settings.SlideTime
+		local v = state.slideDir * (Settings.CrouchSpeed + (Settings.SlideSpeed - Settings.CrouchSpeed) * t)
+		root.AssemblyLinearVelocity = Vector3.new(v.X, root.AssemblyLinearVelocity.Y, v.Z)
+	end
+
+	local drop = (state.crouch or sliding()) and Settings.CrouchCameraDrop * (sliding() and 1.35 or 1) or 0
+	state.camDrop = state.camDrop + (drop - state.camDrop) * math.min(dt * 14, 1)
+	humanoid.CameraOffset = Vector3.new(0, -state.camDrop, 0)
+end
+
+local function placeArm(arm, grip, shoulder)
+	if (grip - shoulder).Magnitude > 0.05 then
+		arm:PivotTo(CFrame.lookAt(grip, grip + (grip - shoulder)))
+	end
+end
+
+local function updateViewModel(dt, camera, now)
+	local handle = view.gun.PrimaryPart
+	local aim = state.aim * state.aim * (3 - 2 * state.aim) -- smoothstep
+	local sprint = state.sprintAlpha
+
+	local speed = Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z).Magnitude
+	local grounded = humanoid.FloorMaterial ~= Enum.Material.Air and not sliding()
+	local bobTarget = grounded and math.clamp(speed / Settings.WalkSpeed, 0, 1.4) or 0
+	state.bobAlpha = state.bobAlpha + (bobTarget - state.bobAlpha) * math.min(dt * 10, 1)
+	state.bobTime = state.bobTime + dt * (6 + speed * 0.28)
+	local bobScale = state.bobAlpha * Settings.BobAmount * (1 - aim * 0.9) * (1 + sprint)
+	local bob = CFrame.new(math.sin(state.bobTime) * 0.04 * bobScale, -math.abs(math.cos(state.bobTime)) * 0.045 * bobScale, 0)
+		* CFrame.Angles(0, 0, math.sin(state.bobTime) * 0.02 * bobScale)
+
+	local mouse = lookDelta
+	sway.Target = Vector3.new(math.clamp(-mouse.X * 0.004, -0.15, 0.15), math.clamp(-mouse.Y * 0.004, -0.15, 0.15), 0)
+		* Settings.SwayAmount * (1 - aim * 0.85)
+	local s = sway:Update(dt)
+	local r = recoilModel:Update(dt)
+	local land = landing:Update(dt)
+
+	-- where the gun sits: hip -> sprint -> aim
+	local hip = gun.HipOffset:Lerp(gun.HipOffset * gun.SprintOffset, sprint)
+	local sightLocal = handle.CFrame:ToObjectSpace(handle.Sight.WorldCFrame)
+	local aimed = CFrame.new(0, 0, -gun.AimDistance) * sightLocal:Inverse()
+	local base = hip:Lerp(aimed, aim)
+
+	local equipLeft = 1 - math.clamp((now - state.equipStart) / gun.EquipTime, 0, 1)
+	local equipPose = CFrame.new(0, -1.4 * equipLeft ^ 2, 0) * CFrame.Angles(math.rad(-45) * equipLeft ^ 2, 0, 0)
+
+	local reloadPose, reloadAlpha, p = CFrame.new(), 0, 0
+	if state.reloading then
+		p = math.clamp((now - state.reloadStart) / gun.ReloadTime, 0, 1)
+		reloadAlpha = math.sin(p * math.pi)
+		local roll = gun.ShellReload and 18 or 32
+		reloadPose = CFrame.new(0, -0.25 * reloadAlpha, 0)
+			* CFrame.Angles(math.rad(14) * reloadAlpha, 0, math.rad(roll) * reloadAlpha)
+	end
+
+	local slidePose = sliding() and CFrame.Angles(0, 0, math.rad(14) * (1 - aim)) or CFrame.new()
+
+	local cf = camera.CFrame
+		* CFrame.new(s.X, s.Y + land.Y * (1 - aim * 0.7), 0)
+		* bob
+		* base
+		* equipPose
+		* reloadPose
+		* slidePose
+		* CFrame.Angles(s.Y * 0.4, -s.X * 0.6, s.X * 0.8)
+		* CFrame.new(0, 0, r.X)
+		* CFrame.Angles(r.Y, 0, r.Z)
+	view.gun:PivotTo(cf)
+
+	-- magazine drops out and comes back
+	local magDrop = 0
+	if state.reloading and not gun.ShellReload then
+		magDrop = math.clamp(math.sin(math.clamp((p - 0.15) / 0.6, 0, 1) * math.pi) * 1.4, 0, 1)
+	end
+	for _, mag in ipairs(view.mags) do
+		mag.part.CFrame = handle.CFrame * CFrame.new(0, -magDrop * 1.3, 0) * mag.offset
+	end
+
+	local rightGrip = handle.RightGrip.WorldPosition
+	local leftGrip = handle.LeftGrip.WorldPosition
+	if state.reloading then
+		local magPos = view.mags[1] and view.mags[1].part.Position or (handle.CFrame * Vector3.new(0, -0.5, -0.4))
+		leftGrip = leftGrip:Lerp(magPos, math.clamp(reloadAlpha * 1.5, 0, 1))
+	end
+	placeArm(view.right, rightGrip, camera.CFrame * Settings.RightShoulder)
+	placeArm(view.left, leftGrip, camera.CFrame * Settings.LeftShoulder)
+
+	local hide = gun.Scope and state.aim > 0.92
+	if hide ~= view.hidden then
+		view.hidden = hide
+		for _, part in ipairs(view.parts) do
+			part.LocalTransparencyModifier = hide and 1 or 0
+		end
+	end
+	hud:Scope(hide)
+end
+
+local rollAngle = 0
+
+RunService:BindToRenderStep("GunSystem", Enum.RenderPriority.Camera.Value + 1, function(dt)
+	local camera = workspace.CurrentCamera
+	if not alive() or not view then
+		return
+	end
+	local now = os.clock()
+	UserInputService.MouseIconEnabled = false
+
+	updateMovement(dt)
+	local aiming = input.aim and not state.reloading and now >= state.fireReadyAt - 0.1
+	if gun.ShellReload and input.aim then
+		aiming = true
+	end
+	state.aim = approach(state.aim, aiming and 1 or 0, dt / gun.AimTime)
+	state.bloom = math.max(0, state.bloom - dt * 5)
+
+	updateReload(now)
+	updateFiring(now)
+
+	updateLook(camera)
+
+	-- camera: recoil, shake, slide tilt
+	local applied = climb * math.min(dt * 25, 1)
+	climb = climb - applied
+	local rc = recoilCam:Update(dt)
+	local delta = applied + (rc - lastRecoil)
+	lastRecoil = rc
+	rollAngle = rollAngle + ((sliding() and math.rad(4) or 0) - rollAngle) * math.min(dt * 10, 1)
+	local sh = shake:Update(dt)
+	camera.CFrame = camera.CFrame * CFrame.Angles(delta.X, delta.Y, 0) * CFrame.Angles(0, 0, rollAngle + sh.Z)
+	lastPitch, lastYaw = camera.CFrame:ToOrientation()
+
+	local fov = Settings.BaseFOV + Settings.SprintFOVAdd * state.sprintAlpha
+	if sliding() then
+		fov = Settings.BaseFOV + Settings.SlideFOVAdd
+	end
+	fov = fov + (gun.AimFOV - fov) * state.aim
+	camera.FieldOfView = camera.FieldOfView + (fov - camera.FieldOfView) * math.min(dt * 18, 1)
+	UserInputService.MouseDeltaSensitivity = 1 + (math.clamp(gun.AimFOV / Settings.BaseFOV, 0.2, 1) - 1) * state.aim
+
+	updateViewModel(dt, camera, now)
+
+	local pixels = math.tan(math.rad(currentSpread())) / math.tan(math.rad(camera.FieldOfView / 2)) * camera.ViewportSize.Y / 2
+	hud:Update(dt, {
+		name = gun.DisplayName, mag = ammo[current].mag, reserve = ammo[current].reserve,
+		spread = pixels, aim = state.aim, sprint = state.sprintAlpha, reloading = state.reloading,
+		health = humanoid.Health, maxHealth = humanoid.MaxHealth,
+	})
+end)
+
+remote.OnClientEvent:Connect(function(action, a, b, c, d, e)
+	if action == "Ammo" then
+		if ammo[a] then
+			ammo[a].mag, ammo[a].reserve = b, c
+		end
+	elseif action == "Hit" then
+		hud:HitMarker(a, b, c, d, e)
+		Audio.play(c and Settings.Sounds.Kill or b and Settings.Sounds.HeadShot or Settings.Sounds.HitMarker)
+	elseif action == "Fx" then
+		-- another player's shot
+		local shooter, name, ends = a, b, c
+		local other = Guns[name]
+		local head = shooter and shooter:FindFirstChild("Head")
+		if not other or not head then
+			return
+		end
+		local world = shooter:FindFirstChild("WorldGun")
+		local muzzle = world and world:FindFirstChild("Muzzle", true)
+		local from = head.Position
+		if muzzle then
+			from = muzzle.WorldPosition
+			Effects.muzzle(muzzle, other.MuzzleSize)
+		end
+		Audio.play(other.Sounds.Fire, from)
+		for i = 1, math.min(#ends, 4) do
+			Effects.tracer(from, ends[i], other.TracerColor)
+			local offset = ends[i] - head.Position
+			local result = Ballistics.cast(head.Position, offset * 1.02, { shooter, Effects.Folder })
+			if result and not Ballistics.getHumanoid(result.Instance) then
+				Effects.impact(result.Position, result.Normal, result.Instance, false)
+			end
+		end
+	end
+end)
+
+local function onCharacter(char)
+	destroyView()
+	hud:Scope(false)
+	current, gun = nil, nil
+	character = char
+	humanoid = char:WaitForChild("Humanoid")
+	root = char:WaitForChild("HumanoidRootPart")
+	char:WaitForChild("Head")
+	resetAmmo()
+	lastPitch, lastYaw, dragLook = nil, nil, Vector2.zero
+	state.crouch, state.slideUntil, state.nextShot = false, 0, 0
+	input.fire, input.aim, input.sprint = false, false, false
+	climb, lastRecoil = Vector3.zero, Vector3.zero
+	recoilCam.Position, recoilCam.Velocity = Vector3.zero, Vector3.zero
+
+	humanoid.StateChanged:Connect(function(_, new)
+		if new == Enum.HumanoidStateType.Landed then
+			landing:Impulse(Vector3.new(0, -2.2, 0))
+		end
+	end)
+	humanoid.Died:Connect(function()
+		destroyView()
+		hud:Scope(false)
+		UserInputService.MouseDeltaSensitivity = 1
+		UserInputService.MouseIconEnabled = true
+	end)
+	-- hide your own third-person gun
+	local function hideWorldGun(child)
+		if child.Name == "WorldGun" then
+			for _, d in ipairs(child:GetDescendants()) do
+				if d:IsA("BasePart") then
+					d.Transparency = 1
+				end
+			end
+		end
+	end
+	char.ChildAdded:Connect(function(child)
+		task.defer(hideWorldGun, child)
+	end)
+
+	task.wait(0.2)
+	if character == char then
+		equip(1)
+		remote:FireServer("Sync")
+	end
+end
+
+player.CharacterAdded:Connect(onCharacter)
+if player.Character then
+	task.spawn(onCharacter, player.Character)
+end
+]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX20"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[-- Crosshair, ammo, health, hit markers, scope and touch buttons.
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Settings = require(game:GetService("ReplicatedStorage"):WaitForChild("GunSystem"):WaitForChild("Settings"))
+
+local HUD = {}
+HUD.__index = HUD
+
+local WHITE = Color3.new(1, 1, 1)
+local RED = Color3.fromRGB(255, 60, 50)
+local GOLD = Color3.fromRGB(255, 200, 60)
+
+local function make(class, props, parent)
+	local o = Instance.new(class)
+	for k, v in pairs(props) do
+		o[k] = v
+	end
+	o.Parent = parent
+	return o
+end
+
+local function frame(parent, props)
+	props.BorderSizePixel = props.BorderSizePixel or 0
+	return make("Frame", props, parent)
+end
+
+local function text(parent, props)
+	props.BackgroundTransparency = 1
+	props.Font = props.Font or Enum.Font.GothamBold
+	props.TextColor3 = props.TextColor3 or WHITE
+	props.TextStrokeTransparency = 0.5
+	return make("TextLabel", props, parent)
+end
+
+function HUD.new(player)
+	local self = setmetatable({ kick = 0, marker = 0 }, HUD)
+	local gui = make("ScreenGui", { Name = "GunHUD", ResetOnSpawn = false, IgnoreGuiInset = true,
+		ScreenInsets = Enum.ScreenInsets.None }, player:WaitForChild("PlayerGui")) -- keeps crosshair centred on notched phones
+	self.playerGui = player.PlayerGui
+	self.gui = gui
+	local center = UDim2.fromScale(0.5, 0.5)
+	local mid = Vector2.new(0.5, 0.5)
+
+	self.cross = {}
+	for i, dir in ipairs({ Vector2.new(0, -1), Vector2.new(0, 1), Vector2.new(-1, 0), Vector2.new(1, 0) }) do
+		local size = dir.X == 0 and UDim2.fromOffset(2, 9) or UDim2.fromOffset(9, 2)
+		self.cross[i] = { dir = dir, frame = frame(gui, { Size = size, AnchorPoint = mid, Position = center, BackgroundColor3 = WHITE }) }
+	end
+
+	self.markers = {}
+	for i, dir in ipairs({ Vector2.new(-1, -1), Vector2.new(1, -1), Vector2.new(-1, 1), Vector2.new(1, 1) }) do
+		self.markers[i] = frame(gui, {
+			Size = UDim2.fromOffset(12, 2), AnchorPoint = mid, BackgroundTransparency = 1, ZIndex = 5,
+			Position = UDim2.new(0.5, dir.X * 11, 0.5, dir.Y * 11), Rotation = dir.X * dir.Y * 45,
+		})
+	end
+
+	self.ammo = text(gui, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -30, 1, -45), Size = UDim2.fromOffset(240, 50),
+		TextSize = 44, TextXAlignment = Enum.TextXAlignment.Right, Text = "", RichText = true })
+	self.name = text(gui, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -30, 1, -95), Size = UDim2.fromOffset(240, 20),
+		TextSize = 18, TextXAlignment = Enum.TextXAlignment.Right, Text = "" })
+	self.prompt = text(gui, { AnchorPoint = mid, Position = UDim2.new(0.5, 0, 0.5, 70), Size = UDim2.fromOffset(300, 24),
+		TextSize = 18, Text = "" })
+	self.feed = text(gui, { AnchorPoint = mid, Position = UDim2.new(0.5, 0, 0.64, 0), Size = UDim2.fromOffset(400, 30),
+		TextSize = 22, TextColor3 = GOLD, Text = "" })
+
+	local back = frame(gui, { Position = UDim2.new(0, 30, 1, -50), Size = UDim2.fromOffset(220, 10),
+		BackgroundColor3 = Color3.new(), BackgroundTransparency = 0.5 })
+	self.health = frame(back, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE })
+	self.hurt = frame(gui, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(150, 0, 0), BackgroundTransparency = 1, ZIndex = 0 })
+
+	-- sniper scope: circle with a very thick black border
+	local scope = frame(gui, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 3 })
+	local ring = frame(scope, { AnchorPoint = mid, Position = center, Size = UDim2.fromScale(0.9, 0.9),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1 })
+	make("UICorner", { CornerRadius = UDim.new(1, 0) }, ring)
+	make("UIStroke", { Thickness = 2000, Color = Color3.new() }, ring)
+	frame(scope, { AnchorPoint = mid, Position = center, Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Color3.new() })
+	frame(scope, { AnchorPoint = mid, Position = center, Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = Color3.new() })
+	frame(scope, { AnchorPoint = mid, Position = center, Size = UDim2.fromOffset(4, 4), BackgroundColor3 = RED })
+	self.scope = scope
+	return self
+end
+
+function HUD:Kick()
+	self.kick = 6
+end
+
+function HUD:Scope(on)
+	self.scope.Visible = on
+end
+
+function HUD:Update(dt, info)
+	self.kick = math.max(0, self.kick - dt * 40)
+	local gap = 6 + info.spread + self.kick
+	local hidden = info.aim > 0.5 or info.sprint > 0.5
+	for _, c in ipairs(self.cross) do
+		c.frame.Position = UDim2.new(0.5, c.dir.X * gap, 0.5, c.dir.Y * gap)
+		c.frame.Visible = not hidden
+	end
+
+	self.marker = math.max(0, self.marker - dt * 4)
+	for _, m in ipairs(self.markers) do
+		m.BackgroundTransparency = 1 - math.min(self.marker, 1)
+	end
+
+	self.ammo.Text = string.format('%d <font size="22" transparency="0.3">/ %d</font>', info.mag, info.reserve)
+	self.name.Text = info.name
+	if info.reloading then
+		self.prompt.Text = "RELOADING"
+	elseif info.mag == 0 and info.reserve == 0 then
+		self.prompt.Text = "NO AMMO"
+	elseif info.mag == 0 then
+		self.prompt.Text = "RELOAD"
+	else
+		self.prompt.Text = ""
+	end
+
+	local ratio = math.clamp(info.health / math.max(info.maxHealth, 1), 0, 1)
+	self.health.Size = UDim2.fromScale(ratio, 1)
+	self.health.BackgroundColor3 = ratio < 0.35 and RED or WHITE
+	self.hurt.BackgroundTransparency = 1 - math.clamp(0.6 - ratio, 0, 0.6)
+end
+
+function HUD:HitMarker(damage, head, killed, position, targetName)
+	self.marker = killed and 1.8 or 1.1
+	local color = killed and RED or head and GOLD or WHITE
+	for _, m in ipairs(self.markers) do
+		m.BackgroundColor3 = color
+	end
+	if killed then
+		local message = (head and "HEADSHOT  " or "ELIMINATED  ") .. tostring(targetName)
+		self.feed.Text = message
+		task.delay(1.6, function()
+			if self.feed.Text == message then
+				self.feed.Text = ""
+			end
+		end)
+	end
+	local camera = workspace.CurrentCamera
+	if Settings.ShowDamageNumbers and typeof(position) == "Vector3" then
+		local point, visible = camera:WorldToViewportPoint(position)
+		if visible then
+			local label = text(self.gui, { Position = UDim2.fromOffset(point.X + 18 + math.random(-6, 6), point.Y - 20),
+				Size = UDim2.fromOffset(60, 20), TextSize = 18, TextColor3 = color, Text = tostring(math.floor(damage + 0.5)) })
+			TweenService:Create(label, TweenInfo.new(0.7), { Position = label.Position - UDim2.fromOffset(0, 40), TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+			task.delay(0.75, function()
+				label:Destroy()
+			end)
+		end
+	end
+end
+
+-- callbacks.look(delta) receives finger drag, so you can turn while holding FIRE or AIM
+function HUD:TouchControls(callbacks)
+	local touchGui = make("ScreenGui", { Name = "GunTouch", ResetOnSpawn = false, DisplayOrder = 5, Enabled = false,
+		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets }, self.playerGui)
+	self.touchGui = touchGui
+	local buttons = {}
+
+	local function button(label, callback, draggable)
+		local b = make("TextButton", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Text = label, TextColor3 = WHITE, TextSize = 12,
+			Font = Enum.Font.GothamBold, BackgroundColor3 = Color3.new(), BackgroundTransparency = 0.55,
+		}, touchGui)
+		make("UICorner", { CornerRadius = UDim.new(1, 0) }, b)
+		make("UIStroke", { Color = WHITE, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+		b.InputBegan:Connect(function(obj)
+			if obj.UserInputType ~= Enum.UserInputType.Touch or obj.UserInputState ~= Enum.UserInputState.Begin then
+				return
+			end
+			callback(true)
+			local last = obj.Position
+			local moved, ended
+			moved = UserInputService.TouchMoved:Connect(function(touch)
+				if touch == obj and draggable then
+					callbacks.look(Vector2.new(touch.Position.X - last.X, touch.Position.Y - last.Y))
+					last = touch.Position
+				end
+			end)
+			ended = UserInputService.TouchEnded:Connect(function(touch)
+				if touch == obj then
+					moved:Disconnect()
+					ended:Disconnect()
+					callback(false)
+				end
+			end)
+		end)
+		return b
+	end
+
+	buttons.fire = button("FIRE", callbacks.fire, true)
+	buttons.fire2 = button("FIRE", callbacks.fire, true)
+	buttons.aim = button("AIM", callbacks.aim, true)
+	buttons.reload = button("RELOAD", callbacks.reload)
+	buttons.crouch = button("SLIDE", callbacks.crouch)
+	buttons.sprint = button("SPRINT", callbacks.sprint)
+	buttons.swap = button("SWAP", callbacks.swap)
+
+	-- laid out around Roblox's jump button, which is bigger on tablets
+	local function layout()
+		local view = workspace.CurrentCamera.ViewportSize
+		local small = math.min(view.X, view.Y) <= 500
+		local jumpX, jumpY = small and -60 or -110, small and -55 or -150
+		local k = small and 1 or 1.4
+		local function place(b, x, y, size)
+			b.Position = UDim2.new(1, jumpX + x * k, 1, jumpY + y * k)
+			b.Size = UDim2.fromOffset(size * k, size * k)
+		end
+		place(buttons.fire, -115, -35, 76)
+		place(buttons.aim, -20, -95, 58)
+		place(buttons.reload, -185, 20, 50)
+		place(buttons.crouch, -95, 26, 50)
+		place(buttons.sprint, -190, -55, 50)
+		place(buttons.swap, -105, -125, 52)
+		buttons.fire2.Position = UDim2.new(0, 60 * k, 0.4, 0)
+		buttons.fire2.Size = UDim2.fromOffset(56 * k, 56 * k)
+	end
+	layout()
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(layout)
+end
+
+-- show touch buttons only while the player is actually using touch
+function HUD:SetTouch(on)
+	if self.touchGui then
+		self.touchGui.Enabled = on
+	end
+	local right = on and UDim2.new(0.5, 80, 1, -20) or UDim2.new(1, -30, 1, -45)
+	self.ammo.Position = right
+	self.name.Position = right - UDim2.fromOffset(0, 50)
+	self.health.Parent.Position = on and UDim2.new(0.5, -110, 1, -14) or UDim2.new(0, 30, 1, -50)
+end
+
+return HUD
+]]></ProtectedString></Properties></Item>
+</Item>
+</Item>
+</Item>
+</roblox>
