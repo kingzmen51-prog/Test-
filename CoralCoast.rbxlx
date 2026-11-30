@@ -1,0 +1,3227 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+<External>null</External><External>nil</External>
+<Item class="Workspace" referent="RBX0002"><Properties><string name="Name">Workspace</string></Properties><Item class="SpawnLocation" referent="RBX0001"><Properties><string name="Name">SpawnLocation</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-20</X><Y>1.4</Y><Z>-20</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>5</X><Y>1</Y><Z>5</Z></Vector3><Color3uint8 name="Color3uint8">4294932660</Color3uint8><token name="Material">288</token><bool name="Neutral">true</bool><int name="Duration">0</int><token name="TopSurface">0</token><token name="BottomSurface">0</token></Properties></Item></Item>
+<Item class="Lighting" referent="RBX0003"><Properties><string name="Name">Lighting</string></Properties></Item>
+<Item class="ReplicatedStorage" referent="RBX0005"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX0004"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- ReplicatedStorage.Config  (shared by server and client)
+local C = {}
+
+C.GAME_NAME = "Coral Coast"
+
+-- City grid
+C.BLOCKS = 8          -- blocks per side (8x8 city)
+C.BLOCK = 140         -- block size in studs
+C.ROAD = 32           -- road width
+C.SIDEWALK = 8        -- sidewalk width around every block
+C.ROAD_TOP = 0.4      -- road surface height
+C.WALK_TOP = 0.9      -- sidewalk surface height
+C.LOT_TOP = 1.0       -- inner lot surface height
+
+C.TOTAL = C.BLOCKS * C.BLOCK + (C.BLOCKS + 1) * C.ROAD
+C.HALF = C.TOTAL / 2
+
+-- Coastline (east side of the city, +X)
+C.BEACH_START = C.HALF + 20
+C.WATER_START = C.HALF + 180
+C.WATER_END = C.HALF + 1200
+
+-- Map extents (used by the radar)
+C.MAP_MIN_X = -C.HALF - 320
+C.MAP_MAX_X = C.WATER_END
+C.MAP_MIN_Z = -C.HALF - 320
+C.MAP_MAX_Z = C.HALF + 320
+
+function C.roadCenter(i) -- i = 0..BLOCKS
+	return -C.HALF + i * (C.BLOCK + C.ROAD) + C.ROAD / 2
+end
+
+function C.blockCenter(j) -- j = 0..BLOCKS-1
+	return -C.HALF + C.ROAD + j * (C.BLOCK + C.ROAD) + C.BLOCK / 2
+end
+
+-- Gameplay
+C.START_CASH = 500
+C.DAY_LENGTH_MINUTES = 12
+C.MAX_TRAFFIC = 14
+C.MAX_PARKED = 22
+C.MAX_BOATS = 4
+C.MAX_PEDS = 24
+C.MAX_COPS = 20
+C.PLAYER_WALK = 16
+C.PLAYER_SPRINT = 26
+
+C.WEAPONS = {
+	Fists  = { damage = 15, range = 7,   cooldown = 0.45, melee = true, price = 0 },
+	Pistol = { damage = 22, range = 300, cooldown = 0.35, price = 300,  spread = 0.012 },
+	SMG    = { damage = 11, range = 250, cooldown = 0.09, price = 1500, spread = 0.04, auto = true },
+}
+C.ARMOR_PRICE = 200
+C.REPAINT_PRICE = 250
+
+C.VEHICLES = {
+	car  = { maxSpeed = 110, reverse = 35, accel = 55, brake = 120, turn = 1.9, hover = 2.2 },
+	boat = { maxSpeed = 85,  reverse = 20, accel = 35, brake = 60,  turn = 1.3, hover = 1.1 },
+}
+
+return C
+]]></ProtectedString></Properties></Item></Item>
+<Item class="ServerStorage" referent="RBX0007"><Properties><string name="Name">ServerStorage</string></Properties><Item class="ModuleScript" referent="RBX0006"><Properties><string name="Name">Core</string><ProtectedString name="Source"><![CDATA[-- ServerStorage.Core  (shared server state: cash, wanted level, crimes, damage)
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Core = {}
+
+-- Remotes ---------------------------------------------------------------
+local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+if not remotes then
+	remotes = Instance.new("Folder")
+	remotes.Name = "Remotes"
+	remotes.Parent = ReplicatedStorage
+end
+local function remote(name)
+	local r = remotes:FindFirstChild(name)
+	if not r then
+		r = Instance.new("RemoteEvent")
+		r.Name = name
+		r.Parent = remotes
+	end
+	return r
+end
+Core.Remotes = {
+	Fire = remote("Fire"),
+	Notify = remote("Notify"),
+	Mission = remote("Mission"),
+}
+
+-- Server-side signals between scripts
+Core.Signals = {
+	Panic = Instance.new("BindableEvent"), -- (position, radius)
+}
+
+-- Notifications -----------------------------------------------------------
+function Core.notify(plr, text, kind)
+	if plr and plr.Parent then
+		Core.Remotes.Notify:FireClient(plr, text, kind or "info")
+	end
+end
+
+-- Cash ----------------------------------------------------------------------
+local function cashValue(plr)
+	local ls = plr:FindFirstChild("leaderstats")
+	return ls and ls:FindFirstChild("Cash")
+end
+
+function Core.getCash(plr)
+	local v = cashValue(plr)
+	return v and v.Value or 0
+end
+
+function Core.addCash(plr, amount, silent)
+	local v = cashValue(plr)
+	if not v then return end
+	v.Value = math.max(0, v.Value + math.floor(amount))
+	if not silent and amount ~= 0 then
+		Core.notify(plr, (amount > 0 and "+$" or "-$") .. tostring(math.abs(math.floor(amount))), "money")
+	end
+end
+
+function Core.trySpend(plr, amount)
+	if Core.getCash(plr) < amount then
+		Core.notify(plr, "Not enough cash ($" .. amount .. " needed)", "info")
+		return false
+	end
+	Core.addCash(plr, -amount)
+	return true
+end
+
+-- Wanted level ------------------------------------------------------------
+function Core.getWanted(plr)
+	return plr:GetAttribute("Wanted") or 0
+end
+
+function Core.setWanted(plr, level)
+	level = math.clamp(math.floor(level), 0, 5)
+	plr:SetAttribute("Wanted", level)
+	local ls = plr:FindFirstChild("leaderstats")
+	if ls and ls:FindFirstChild("Wanted") then
+		ls.Wanted.Value = level
+	end
+	plr:SetAttribute("LastSeen", os.clock())
+end
+
+function Core.markSeen(plr)
+	plr:SetAttribute("LastSeen", os.clock())
+end
+
+-- add = stars added, floor = minimum level after the crime, cd = seconds before the same crime counts again
+local CRIMES = {
+	Gunfire         = { add = 0, floor = 1, cd = 10 },
+	AssaultCivilian = { add = 0, floor = 1, cd = 5 },
+	KillCivilian    = { add = 1, floor = 1, cd = 2 },
+	AssaultCop      = { add = 0, floor = 2, cd = 5 },
+	KillCop         = { add = 1, floor = 3, cd = 1 },
+	Robbery         = { add = 2, floor = 2, cd = 5 },
+	Carjack         = { add = 1, floor = 1, cd = 10 },
+	HitTarget       = { add = 1, floor = 2, cd = 1 },
+}
+local lastCrime = {} -- [plr][kind] = time
+
+function Core.crime(plr, kind)
+	local def = CRIMES[kind]
+	if not def or not plr or not plr.Parent then return end
+	lastCrime[plr] = lastCrime[plr] or {}
+	local t = lastCrime[plr][kind]
+	if t and os.clock() - t < def.cd then
+		Core.markSeen(plr)
+		return
+	end
+	lastCrime[plr][kind] = os.clock()
+	local before = Core.getWanted(plr)
+	local after = math.max(before + def.add, def.floor)
+	if after > before then
+		Core.setWanted(plr, after)
+	else
+		Core.markSeen(plr)
+	end
+end
+
+Players.PlayerRemoving:Connect(function(plr)
+	lastCrime[plr] = nil
+end)
+
+-- Damage -----------------------------------------------------------------
+-- All damage in the game goes through here so crimes, armor and kill credit work everywhere.
+function Core.damage(hum, amount, attacker)
+	if not hum or hum.Health <= 0 then return end
+	local char = hum.Parent
+	local victimPlr = Players:GetPlayerFromCharacter(char)
+
+	if victimPlr then
+		local armor = victimPlr:GetAttribute("Armor") or 0
+		if armor > 0 then
+			local absorbed = math.min(armor, amount * 0.7)
+			victimPlr:SetAttribute("Armor", armor - absorbed)
+			amount = amount - absorbed
+		end
+	end
+
+	if attacker then
+		hum:SetAttribute("LastAttacker", attacker.UserId)
+		hum:SetAttribute("LastAttackTime", os.clock())
+		if attacker ~= victimPlr then
+			local npcType = char and char:GetAttribute("NPCType")
+			if npcType == "Police" then
+				Core.crime(attacker, "AssaultCop")
+			elseif npcType == "Civilian" or victimPlr then
+				Core.crime(attacker, "AssaultCivilian")
+			end
+		end
+	end
+
+	hum:TakeDamage(amount)
+end
+
+-- Cash pickups -------------------------------------------------------------
+function Core.dropCash(position, amount)
+	local p = Instance.new("Part")
+	p.Name = "CashPickup"
+	p.Size = Vector3.new(1.6, 0.4, 2.6)
+	p.Color = Color3.fromRGB(70, 200, 90)
+	p.Material = Enum.Material.Neon
+	p.Anchored = true
+	p.CanCollide = false
+	p.CFrame = CFrame.new(position + Vector3.new(0, 1.2, 0))
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(80, 30)
+	bb.StudsOffset = Vector3.new(0, 2, 0)
+	bb.AlwaysOnTop = true
+	bb.MaxDistance = 60
+	local tl = Instance.new("TextLabel")
+	tl.BackgroundTransparency = 1
+	tl.Size = UDim2.fromScale(1, 1)
+	tl.Text = "$" .. amount
+	tl.TextColor3 = Color3.fromRGB(120, 255, 140)
+	tl.TextStrokeTransparency = 0
+	tl.Font = Enum.Font.GothamBlack
+	tl.TextScaled = true
+	tl.Parent = bb
+	bb.Parent = p
+	p.Parent = workspace
+	local taken = false
+	p.Touched:Connect(function(hit)
+		if taken then return end
+		local plr = Players:GetPlayerFromCharacter(hit.Parent)
+		if plr then
+			taken = true
+			Core.addCash(plr, amount)
+			p:Destroy()
+		end
+	end)
+	game:GetService("Debris"):AddItem(p, 40)
+end
+
+-- Tracers (bullet trails visible to everyone) -----------------------------
+function Core.tracer(from, to, color)
+	local dist = (to - from).Magnitude
+	if dist < 0.5 then return end
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Material = Enum.Material.Neon
+	p.Color = color or Color3.fromRGB(255, 220, 120)
+	p.Size = Vector3.new(0.12, 0.12, dist)
+	p.CFrame = CFrame.lookAt(from, to) * CFrame.new(0, 0, -dist / 2)
+	p.Parent = workspace
+	game:GetService("Debris"):AddItem(p, 0.06)
+end
+
+return Core
+]]></ProtectedString></Properties></Item></Item>
+<Item class="ServerScriptService" referent="RBX0012"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0008"><Properties><string name="Name">CityBuilder</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- ServerScriptService.CityBuilder
+-- Builds the whole map at runtime: roads, districts, beach, ocean, landmarks, lighting, day/night.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
+
+local C = require(ReplicatedStorage:WaitForChild("Config"))
+
+local City = Instance.new("Folder")
+City.Name = "City"
+City.Parent = workspace
+
+local rng = Random.new(20261130)
+
+local SMOOTH = Enum.SurfaceType.Smooth
+local function part(props, parent, class)
+	local p = Instance.new(class or "Part")
+	p.Anchored = true
+	p.TopSurface = SMOOTH
+	p.BottomSurface = SMOOTH
+	for k, v in pairs(props) do
+		p[k] = v
+	end
+	p.Parent = parent or City
+	return p
+end
+
+local function box(size, cf, color, material, parent, name)
+	return part({
+		Name = name or "Part",
+		Size = size,
+		CFrame = cf,
+		Color = color,
+		Material = material or Enum.Material.SmoothPlastic,
+	}, parent)
+end
+
+local function tag(inst, name)
+	CollectionService:AddTag(inst, name)
+	return inst
+end
+
+local function pick(list)
+	return list[rng:NextInteger(1, #list)]
+end
+
+local PASTELS = {
+	Color3.fromRGB(255, 182, 193), Color3.fromRGB(152, 230, 210), Color3.fromRGB(255, 214, 165),
+	Color3.fromRGB(200, 180, 255), Color3.fromRGB(245, 245, 235), Color3.fromRGB(170, 215, 255),
+	Color3.fromRGB(255, 240, 170),
+}
+local GLASS = {
+	Color3.fromRGB(60, 120, 150), Color3.fromRGB(40, 70, 110), Color3.fromRGB(90, 150, 170),
+	Color3.fromRGB(120, 90, 140), Color3.fromRGB(70, 90, 100),
+}
+local CAR_LOT = Color3.fromRGB(60, 60, 64)
+
+-- Sign helper --------------------------------------------------------------
+local function sign(parentPart, face, text, bg, fg)
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = face
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 20
+	sg.LightInfluence = 0
+	local tl = Instance.new("TextLabel")
+	tl.Size = UDim2.fromScale(1, 1)
+	tl.BackgroundColor3 = bg or Color3.fromRGB(20, 20, 30)
+	tl.TextColor3 = fg or Color3.new(1, 1, 1)
+	tl.Font = Enum.Font.GothamBlack
+	tl.TextScaled = true
+	tl.Text = text
+	tl.Parent = sg
+	sg.Parent = parentPart
+	return sg
+end
+
+-- Ground, roads, sidewalks -------------------------------------------------
+local groundW = C.BEACH_START - C.MAP_MIN_X
+part({
+	Name = "Ground",
+	Size = Vector3.new(groundW, 4, C.MAP_MAX_Z - C.MAP_MIN_Z),
+	CFrame = CFrame.new(C.MAP_MIN_X + groundW / 2, -2, 0),
+	Color = Color3.fromRGB(96, 150, 70),
+	Material = Enum.Material.Grass,
+})
+
+local Roads = Instance.new("Folder")
+Roads.Name = "Roads"
+Roads.Parent = City
+local ASPHALT = Color3.fromRGB(45, 45, 50)
+local YELLOW = Color3.fromRGB(240, 200, 60)
+
+for i = 0, C.BLOCKS do
+	local rc = C.roadCenter(i)
+	-- road running along X (full length)
+	box(Vector3.new(C.TOTAL, C.ROAD_TOP, C.ROAD), CFrame.new(0, C.ROAD_TOP / 2, rc), ASPHALT, Enum.Material.Asphalt, Roads, "RoadX")
+	box(Vector3.new(C.TOTAL, 0.05, 0.6), CFrame.new(0, C.ROAD_TOP + 0.02, rc), YELLOW, Enum.Material.SmoothPlastic, Roads, "Line")
+	-- road running along Z, split between X roads so nothing overlaps
+	for k = 0, C.BLOCKS - 1 do
+		local bc = C.blockCenter(k)
+		box(Vector3.new(C.ROAD, C.ROAD_TOP, C.BLOCK), CFrame.new(rc, C.ROAD_TOP / 2, bc), ASPHALT, Enum.Material.Asphalt, Roads, "RoadZ")
+		box(Vector3.new(0.6, 0.05, C.BLOCK), CFrame.new(rc, C.ROAD_TOP + 0.02, bc), YELLOW, Enum.Material.SmoothPlastic, Roads, "Line")
+	end
+end
+
+-- Beach + ocean (terrain, so players can swim and boats float)
+local terrain = workspace.Terrain
+local zSize = C.MAP_MAX_Z - C.MAP_MIN_Z
+terrain:FillBlock(CFrame.new((C.BEACH_START + C.WATER_START) / 2 + 2, -4, 0), Vector3.new(C.WATER_START - C.BEACH_START + 4, 8, zSize), Enum.Material.Sand)
+terrain:FillBlock(CFrame.new((C.WATER_START + C.WATER_END) / 2, -20, 0), Vector3.new(C.WATER_END - C.WATER_START, 40, zSize), Enum.Material.Water)
+terrain:FillBlock(CFrame.new((C.WATER_START + C.WATER_END) / 2, -44, 0), Vector3.new(C.WATER_END - C.WATER_START, 8, zSize), Enum.Material.Sand)
+terrain.WaterColor = Color3.fromRGB(40, 170, 190)
+terrain.WaterTransparency = 0.6
+terrain.WaterWaveSize = 0.25
+
+-- Palm trees ---------------------------------------------------------------
+local Nature = Instance.new("Folder")
+Nature.Name = "Nature"
+Nature.Parent = City
+local TRUNK = Color3.fromRGB(140, 105, 70)
+local LEAF = Color3.fromRGB(60, 150, 70)
+
+local function palm(pos, height)
+	height = height or rng:NextNumber(18, 30)
+	local yaw = rng:NextNumber(0, math.pi * 2)
+	local lean = rng:NextNumber(2, 6)
+	local function at(t)
+		local off = Vector3.new(lean * t * t, height * t, 0)
+		return pos + (CFrame.Angles(0, yaw, 0) * off)
+	end
+	local model = Instance.new("Model")
+	model.Name = "Palm"
+	local segs = 3
+	for s = 0, segs - 1 do
+		local a, b = at(s / segs), at((s + 1) / segs)
+		local mid = (a + b) / 2
+		local len = (b - a).Magnitude
+		part({
+			Name = "Trunk",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(len + 0.6, 1.6 - s * 0.25, 1.6 - s * 0.25),
+			CFrame = CFrame.lookAt(mid, b) * CFrame.Angles(0, math.rad(90), 0),
+			Color = TRUNK,
+			Material = Enum.Material.Wood,
+		}, model)
+	end
+	local top = at(1)
+	for f = 1, 7 do
+		local ang = (f / 7) * math.pi * 2
+		part({
+			Name = "Frond",
+			Size = Vector3.new(2.2, 0.3, 11),
+			CFrame = CFrame.new(top) * CFrame.Angles(0, ang, 0) * CFrame.Angles(-0.4, 0, 0) * CFrame.new(0, 0, -5),
+			Color = LEAF,
+			Material = Enum.Material.Grass,
+			CanCollide = false,
+		}, model)
+	end
+	model.Parent = Nature
+	return model
+end
+
+-- Street lights at every intersection ---------------------------------------
+local Lamps = Instance.new("Folder")
+Lamps.Name = "StreetLights"
+Lamps.Parent = City
+for i = 0, C.BLOCKS do
+	for k = 0, C.BLOCKS do
+		local sx = (i < C.BLOCKS) and 1 or -1
+		local sz = (k < C.BLOCKS) and 1 or -1
+		local base = Vector3.new(C.roadCenter(i) + sx * (C.ROAD / 2 + 2), C.WALK_TOP, C.roadCenter(k) + sz * (C.ROAD / 2 + 2))
+		box(Vector3.new(0.8, 18, 0.8), CFrame.new(base + Vector3.new(0, 9, 0)), Color3.fromRGB(50, 50, 55), Enum.Material.Metal, Lamps, "Pole")
+		local armDir = Vector3.new(-sx, 0, -sz).Unit
+		local armMid = base + Vector3.new(0, 17.6, 0) + armDir * 3
+		box(Vector3.new(0.5, 0.5, 6), CFrame.lookAt(armMid, armMid + armDir), Color3.fromRGB(50, 50, 55), Enum.Material.Metal, Lamps, "Arm")
+		local lamp = box(Vector3.new(1.6, 0.6, 2.4), CFrame.lookAt(armMid + armDir * 3, armMid + armDir * 4) - Vector3.new(0, 0.5, 0), Color3.fromRGB(255, 230, 170), Enum.Material.SmoothPlastic, Lamps, "Lamp")
+		local light = Instance.new("PointLight")
+		light.Range = 45
+		light.Brightness = 1.6
+		light.Color = Color3.fromRGB(255, 210, 150)
+		light.Enabled = false
+		light.Parent = lamp
+		tag(lamp, "StreetLamp")
+	end
+end
+
+-- Building helpers ------------------------------------------------------------
+local Buildings = Instance.new("Folder")
+Buildings.Name = "Buildings"
+Buildings.Parent = City
+
+local function windowBands(cx, cz, w, d, baseY, h, spacing, parent)
+	local y = baseY + 8
+	while y < baseY + h - 3 do
+		local b = box(Vector3.new(w + 0.3, 1.4, d + 0.3), CFrame.new(cx, y, cz), Color3.fromRGB(255, 225, 160), Enum.Material.SmoothPlastic, parent, "WindowBand")
+		b.CastShadow = false
+		tag(b, "WindowBand")
+		y = y + spacing
+	end
+end
+
+local function tower(cx, cz, w, d, h, parent)
+	local m = Instance.new("Model")
+	m.Name = "Tower"
+	local y0 = C.LOT_TOP
+	local col = pick(GLASS)
+	box(Vector3.new(w + 2, 8, d + 2), CFrame.new(cx, y0 + 4, cz), Color3.fromRGB(200, 200, 205), Enum.Material.Concrete, m, "Lobby")
+	local body = box(Vector3.new(w, h, d), CFrame.new(cx, y0 + h / 2, cz), col, Enum.Material.Glass, m, "Body")
+	body.Reflectance = 0.15
+	windowBands(cx, cz, w, d, y0, h, 9, m)
+	box(Vector3.new(w + 1, 1.5, d + 1), CFrame.new(cx, y0 + h + 0.75, cz), Color3.fromRGB(220, 220, 225), Enum.Material.Concrete, m, "Rim")
+	for _ = 1, rng:NextInteger(1, 3) do
+		local ax, az = rng:NextNumber(-w / 3, w / 3), rng:NextNumber(-d / 3, d / 3)
+		box(Vector3.new(5, 3, 5), CFrame.new(cx + ax, y0 + h + 3, cz + az), Color3.fromRGB(160, 160, 165), Enum.Material.Metal, m, "AC")
+	end
+	if h > 200 then
+		box(Vector3.new(0.8, 30, 0.8), CFrame.new(cx, y0 + h + 16, cz), Color3.fromRGB(80, 80, 80), Enum.Material.Metal, m, "Antenna")
+		box(Vector3.new(1.4, 1.4, 1.4), CFrame.new(cx, y0 + h + 31, cz), Color3.fromRGB(255, 40, 40), Enum.Material.Neon, m, "Beacon")
+	end
+	m.Parent = parent or Buildings
+	return m
+end
+
+local function midrise(cx, cz, w, d, h, parent)
+	local m = Instance.new("Model")
+	m.Name = "Building"
+	local y0 = C.LOT_TOP
+	local col = pick(PASTELS)
+	box(Vector3.new(w, h, d), CFrame.new(cx, y0 + h / 2, cz), col, pick({ Enum.Material.Concrete, Enum.Material.SmoothPlastic, Enum.Material.Plaster }), m, "Body")
+	windowBands(cx, cz, w, d, y0, h, 10, m)
+	-- art-deco cap and a stripe of accent color
+	box(Vector3.new(w + 1.2, 2, d + 1.2), CFrame.new(cx, y0 + h + 1, cz), Color3.fromRGB(250, 250, 245), Enum.Material.SmoothPlastic, m, "Cap")
+	box(Vector3.new(w * 0.4, 6, d * 0.4), CFrame.new(cx, y0 + h + 4, cz), col:Lerp(Color3.new(1, 1, 1), 0.4), Enum.Material.SmoothPlastic, m, "Crown")
+	-- awning on the ground floor
+	box(Vector3.new(w + 0.6, 0.4, 4), CFrame.new(cx, y0 + 7, cz - d / 2 - 2), pick(PASTELS):Lerp(Color3.new(0.2, 0.2, 0.3), 0.3), Enum.Material.Fabric, m, "Awning")
+	m.Parent = parent or Buildings
+	return m
+end
+
+local function house(cx, cz, faceZ, parent)
+	-- faceZ = -1 means the front faces -Z
+	local m = Instance.new("Model")
+	m.Name = "House"
+	local y0 = C.LOT_TOP
+	local w, d, h = 26, 20, 12
+	local col = pick(PASTELS)
+	local rot = faceZ < 0 and CFrame.new() or CFrame.Angles(0, math.pi, 0)
+	local base = CFrame.new(cx, y0, cz) * rot
+	box(Vector3.new(w, h, d), base * CFrame.new(0, h / 2, 0), col, Enum.Material.Plaster, m, "Body")
+	-- terracotta roof (two wedges)
+	local roofCol = Color3.fromRGB(200, 100, 70)
+	part({ Name = "Roof", Size = Vector3.new(w + 2, 5, d / 2 + 1), CFrame = base * CFrame.new(0, h + 2.5, -d / 4 - 0.5), Color = roofCol, Material = Enum.Material.Slate }, m, "WedgePart")
+	part({ Name = "Roof", Size = Vector3.new(w + 2, 5, d / 2 + 1), CFrame = base * CFrame.new(0, h + 2.5, d / 4 + 0.5) * CFrame.Angles(0, math.pi, 0), Color = roofCol, Material = Enum.Material.Slate }, m, "WedgePart")
+	box(Vector3.new(4, 8, 0.4), base * CFrame.new(-6, 4, -d / 2 - 0.2), Color3.fromRGB(110, 70, 45), Enum.Material.Wood, m, "Door")
+	box(Vector3.new(6, 4, 0.3), base * CFrame.new(5, 7, -d / 2 - 0.15), Color3.fromRGB(150, 200, 230), Enum.Material.Glass, m, "Window")
+	-- driveway + pool
+	box(Vector3.new(10, 0.1, 16), base * CFrame.new(w / 2 + 7, 0.05, -4), Color3.fromRGB(150, 150, 150), Enum.Material.Concrete, m, "Driveway")
+	local pool = box(Vector3.new(12, 0.15, 8), base * CFrame.new(0, 0.08, d / 2 + 7), Color3.fromRGB(60, 190, 230), Enum.Material.Glass, m, "Pool")
+	pool.Transparency = 0.2
+	m.Parent = parent or Buildings
+	return m, base
+end
+
+-- Hollow building with a door gap on the -Z side (enterable shops) -----------
+local function hollow(cx, cz, w, d, h, color, parent, name)
+	local m = Instance.new("Model")
+	m.Name = name or "Shop"
+	local y0 = C.LOT_TOP
+	local t = 1
+	local gap = 10
+	local doorH = 10
+	local mat = Enum.Material.SmoothPlastic
+	box(Vector3.new(w, h, t), CFrame.new(cx, y0 + h / 2, cz + d / 2 - t / 2), color, mat, m, "Wall")
+	box(Vector3.new(t, h, d), CFrame.new(cx - w / 2 + t / 2, y0 + h / 2, cz), color, mat, m, "Wall")
+	box(Vector3.new(t, h, d), CFrame.new(cx + w / 2 - t / 2, y0 + h / 2, cz), color, mat, m, "Wall")
+	local side = (w - gap) / 2
+	local front = cz - d / 2 + t / 2
+	box(Vector3.new(side, h, t), CFrame.new(cx - gap / 2 - side / 2, y0 + h / 2, front), color, mat, m, "FrontWall")
+	box(Vector3.new(side, h, t), CFrame.new(cx + gap / 2 + side / 2, y0 + h / 2, front), color, mat, m, "FrontWall")
+	box(Vector3.new(gap, h - doorH, t), CFrame.new(cx, y0 + doorH + (h - doorH) / 2, front), color, mat, m, "Lintel")
+	box(Vector3.new(w, 1, d), CFrame.new(cx, y0 + h + 0.5, cz), color:Lerp(Color3.new(1, 1, 1), 0.3), mat, m, "Roof")
+	box(Vector3.new(w - 2, 0.1, d - 2), CFrame.new(cx, y0 + 0.05, cz), Color3.fromRGB(230, 225, 215), Enum.Material.Marble, m, "Floor")
+	local inside = Instance.new("PointLight")
+	inside.Range = math.max(w, d)
+	inside.Brightness = 1
+	local lampPart = box(Vector3.new(4, 0.3, 4), CFrame.new(cx, y0 + h - 0.2, cz), Color3.new(1, 1, 1), Enum.Material.Neon, m, "CeilingLight")
+	inside.Parent = lampPart
+	local signPart = box(Vector3.new(w * 0.7, 4, 0.4), CFrame.new(cx, y0 + h - 2.5, cz - d / 2 - 0.3), Color3.new(0, 0, 0), mat, m, "SignBoard")
+	m.Parent = parent or Buildings
+	return m, signPart
+end
+
+local function counterPart(pos, color, parent, tagName, text)
+	local p = box(Vector3.new(4, 4, 3), CFrame.new(pos + Vector3.new(0, 2, 0)), color, Enum.Material.SmoothPlastic, parent, "Counter")
+	if tagName then tag(p, tagName) end
+	if text then
+		local bb = Instance.new("BillboardGui")
+		bb.Size = UDim2.fromOffset(140, 32)
+		bb.StudsOffset = Vector3.new(0, 3.5, 0)
+		bb.MaxDistance = 50
+		local tl = Instance.new("TextLabel")
+		tl.Size = UDim2.fromScale(1, 1)
+		tl.BackgroundTransparency = 0.3
+		tl.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+		tl.TextColor3 = Color3.new(1, 1, 1)
+		tl.Font = Enum.Font.GothamBold
+		tl.TextScaled = true
+		tl.Text = text
+		tl.Parent = bb
+		bb.Parent = p
+	end
+	return p
+end
+
+-- Special places -------------------------------------------------------------
+local SPECIAL = {}
+local function special(bi, bj, kind) SPECIAL[bi .. "," .. bj] = kind end
+special(2, 3, "Hospital")
+special(5, 2, "Police")
+special(2, 5, "GunShop")
+special(1, 1, "Store")
+special(5, 5, "Store")
+special(6, 1, "Store")
+special(1, 4, "Repaint")
+special(4, 3, "Park")
+special(0, 6, "Safehouse1")
+special(3, 7, "Safehouse2")
+special(6, 6, "Safehouse3")
+
+local function blockBounds(bi, bj)
+	return C.blockCenter(bi), C.blockCenter(bj)
+end
+
+local function lot(bi, bj, color, material)
+	local cx, cz = blockBounds(bi, bj)
+	box(Vector3.new(C.BLOCK, C.WALK_TOP, C.BLOCK), CFrame.new(cx, C.WALK_TOP / 2, cz), Color3.fromRGB(190, 188, 182), Enum.Material.Concrete, City, "Sidewalk")
+	local inner = C.BLOCK - C.SIDEWALK * 2
+	box(Vector3.new(inner, 0.2, inner), CFrame.new(cx, C.LOT_TOP - 0.1, cz), color, material, City, "Lot")
+end
+
+local function missionKiosk(pos)
+	local p = box(Vector3.new(3, 7, 3), CFrame.new(pos + Vector3.new(0, 3.5, 0)), Color3.fromRGB(255, 200, 40), Enum.Material.Neon, City, "JobKiosk")
+	tag(p, "MissionGiver")
+	sign(p, Enum.NormalId.Front, "JOBS", Color3.fromRGB(30, 30, 30), Color3.fromRGB(255, 210, 60))
+	sign(p, Enum.NormalId.Back, "JOBS", Color3.fromRGB(30, 30, 30), Color3.fromRGB(255, 210, 60))
+	return p
+end
+
+local function buildSpecial(kind, bi, bj)
+	local cx, cz = blockBounds(bi, bj)
+	local front = cz - C.BLOCK / 2 + C.SIDEWALK -- edge of lot on the -Z side
+	if kind == "Hospital" then
+		lot(bi, bj, Color3.fromRGB(200, 200, 200), Enum.Material.Concrete)
+		local m, sp = hollow(cx, cz + 10, 90, 60, 24, Color3.fromRGB(245, 245, 250), nil, "Hospital")
+		sign(sp, Enum.NormalId.Front, "HOSPITAL", Color3.fromRGB(240, 240, 240), Color3.fromRGB(30, 140, 80))
+		box(Vector3.new(40, 30, 30), CFrame.new(cx, C.LOT_TOP + 24 + 15, cz + 20), Color3.fromRGB(235, 240, 245), Enum.Material.SmoothPlastic, m, "Upper")
+		box(Vector3.new(12, 3, 4), CFrame.new(cx, C.LOT_TOP + 45, cz + 4.5), Color3.fromRGB(40, 170, 90), Enum.Material.Neon, m, "Cross")
+		box(Vector3.new(4, 12, 4), CFrame.new(cx, C.LOT_TOP + 45, cz + 4.5), Color3.fromRGB(40, 170, 90), Enum.Material.Neon, m, "Cross")
+		local sp2 = box(Vector3.new(8, 0.2, 8), CFrame.new(cx, C.LOT_TOP + 0.1, front + 8), Color3.fromRGB(40, 170, 90), Enum.Material.Neon, City, "HospitalSpawn")
+		sp2.CanCollide = false
+		tag(sp2, "HospitalSpawn")
+	elseif kind == "Police" then
+		lot(bi, bj, Color3.fromRGB(150, 150, 155), Enum.Material.Concrete)
+		local m, sp = hollow(cx, cz + 10, 80, 60, 22, Color3.fromRGB(230, 235, 245), nil, "PoliceStation")
+		sign(sp, Enum.NormalId.Front, "POLICE", Color3.fromRGB(20, 40, 110), Color3.new(1, 1, 1))
+		box(Vector3.new(80.4, 3, 60.4), CFrame.new(cx, C.LOT_TOP + 12, cz + 10), Color3.fromRGB(30, 60, 150), Enum.Material.SmoothPlastic, m, "Stripe")
+		local sp2 = box(Vector3.new(8, 0.2, 8), CFrame.new(cx, C.LOT_TOP + 0.1, front + 8), Color3.fromRGB(30, 60, 150), Enum.Material.Neon, City, "PoliceSpawn")
+		sp2.CanCollide = false
+		tag(sp2, "PoliceSpawn")
+	elseif kind == "GunShop" then
+		lot(bi, bj, Color3.fromRGB(120, 120, 120), Enum.Material.Concrete)
+		local m, sp = hollow(cx, cz, 50, 40, 16, Color3.fromRGB(90, 90, 85), nil, "AmmoDepot")
+		sign(sp, Enum.NormalId.Front, "AMMO DEPOT", Color3.fromRGB(30, 30, 30), Color3.fromRGB(255, 120, 40))
+		local items = { { "Pistol", -12 }, { "SMG", 0 }, { "Armor", 12 } }
+		for _, it in ipairs(items) do
+			local c = counterPart(Vector3.new(cx + it[2], C.LOT_TOP, cz + 12), Color3.fromRGB(70, 50, 40), m, "GunShopItem", it[1])
+			c:SetAttribute("Item", it[1])
+		end
+		midrise(cx - 40, cz + 30, 30, 40, 40)
+		midrise(cx + 40, cz + 30, 30, 40, 60)
+	elseif kind == "Store" then
+		lot(bi, bj, Color3.fromRGB(70, 70, 75), Enum.Material.Asphalt)
+		local m, sp = hollow(cx, cz + 10, 46, 34, 14, Color3.fromRGB(250, 250, 250), nil, "Mart")
+		sign(sp, Enum.NormalId.Front, "24/7 MART", Color3.fromRGB(200, 30, 50), Color3.fromRGB(255, 240, 200))
+		local reg = counterPart(Vector3.new(cx + 10, C.LOT_TOP, cz + 18), Color3.fromRGB(60, 60, 70), m, "RobRegister", "Register")
+		reg:SetAttribute("Cooldown", 0)
+		for s = -1, 1, 2 do
+			box(Vector3.new(14, 6, 2), CFrame.new(cx - 8, C.LOT_TOP + 3, cz + 10 + s * 6), Color3.fromRGB(220, 200, 120), Enum.Material.SmoothPlastic, m, "Shelf")
+		end
+		midrise(cx - 45, cz + 35, 30, 40, rng:NextInteger(25, 50))
+		midrise(cx + 45, cz + 35, 30, 40, rng:NextInteger(25, 50))
+	elseif kind == "Repaint" then
+		lot(bi, bj, Color3.fromRGB(80, 80, 85), Enum.Material.Asphalt)
+		local m, sp = hollow(cx, cz, 40, 36, 16, Color3.fromRGB(70, 160, 200), nil, "SprayShop")
+		-- widen the door for cars
+		for _, ch in ipairs(m:GetChildren()) do
+			if ch.Name == "FrontWall" then ch.Size = Vector3.new(ch.Size.X - 8, ch.Size.Y, ch.Size.Z); ch.Position = ch.Position + Vector3.new(ch.Position.X < cx and -4 or 4, 0, 0) end
+			if ch.Name == "Lintel" then ch.Size = Vector3.new(26, 3, ch.Size.Z); ch.Position = Vector3.new(cx, C.LOT_TOP + 14.5, ch.Position.Z) end
+		end
+		sign(sp, Enum.NormalId.Front, "SPRAY & GO", Color3.fromRGB(20, 20, 20), Color3.fromRGB(120, 230, 255))
+		local zone = box(Vector3.new(24, 12, 30), CFrame.new(cx, C.LOT_TOP + 6, cz), Color3.fromRGB(120, 230, 255), Enum.Material.ForceField, City, "RepaintZone")
+		zone.CanCollide = false
+		zone.CanQuery = false
+		zone.Transparency = 0.6
+		tag(zone, "RepaintZone")
+	elseif kind == "Park" then
+		lot(bi, bj, Color3.fromRGB(90, 160, 80), Enum.Material.Grass)
+		box(Vector3.new(30, 2, 30), CFrame.new(cx, C.LOT_TOP + 1, cz), Color3.fromRGB(230, 225, 215), Enum.Material.Marble, City, "FountainBase")
+		local water = box(Vector3.new(26, 0.4, 26), CFrame.new(cx, C.LOT_TOP + 2.1, cz), Color3.fromRGB(60, 180, 220), Enum.Material.Glass, City, "FountainWater")
+		water.Transparency = 0.3
+		box(Vector3.new(4, 10, 4), CFrame.new(cx, C.LOT_TOP + 5, cz), Color3.fromRGB(230, 225, 215), Enum.Material.Marble, City, "FountainPillar")
+		for _ = 1, 14 do
+			palm(Vector3.new(cx + rng:NextNumber(-55, 55), C.LOT_TOP, cz + rng:NextNumber(-55, 55)))
+		end
+		for b = 1, 6 do
+			local a = b / 6 * math.pi * 2
+			local p = Vector3.new(cx + math.cos(a) * 26, C.LOT_TOP + 1, cz + math.sin(a) * 26)
+			box(Vector3.new(6, 1, 2), CFrame.lookAt(p, Vector3.new(cx, p.Y, cz)), Color3.fromRGB(120, 80, 50), Enum.Material.Wood, City, "Bench")
+		end
+		missionKiosk(Vector3.new(cx + 20, C.LOT_TOP, cz - 40))
+	elseif string.sub(kind, 1, 9) == "Safehouse" then
+		lot(bi, bj, Color3.fromRGB(96, 165, 80), Enum.Material.Grass)
+		local m, base = house(cx, cz, -1)
+		m.Name = "Villa"
+		local idx = tonumber(string.sub(kind, 10)) or 1
+		local door = counterPart((base * CFrame.new(-6, 0, -16)).Position, Color3.fromRGB(255, 200, 60), m, "SafehouseDoor", "PROPERTY FOR SALE")
+		door.Size = Vector3.new(2, 2, 2)
+		door.Material = Enum.Material.Neon
+		door:SetAttribute("PropertyId", kind)
+		door:SetAttribute("Price", 3000 + idx * 2000)
+		door:SetAttribute("Income", 75 + idx * 50)
+		for q = -1, 1, 2 do
+			palm(Vector3.new(cx + q * 45, C.LOT_TOP, cz - 45))
+			palm(Vector3.new(cx + q * 45, C.LOT_TOP, cz + 45))
+		end
+	end
+end
+
+-- Districts ------------------------------------------------------------------
+local center = (C.BLOCKS - 1) / 2
+for bi = 0, C.BLOCKS - 1 do
+	for bj = 0, C.BLOCKS - 1 do
+		local cx, cz = blockBounds(bi, bj)
+		local key = bi .. "," .. bj
+		local dist = math.max(math.abs(bi - center), math.abs(bj - center))
+		if SPECIAL[key] then
+			buildSpecial(SPECIAL[key], bi, bj)
+		elseif bi == C.BLOCKS - 1 then
+			-- Beachfront: pastel hotels and palms facing the ocean
+			lot(bi, bj, Color3.fromRGB(230, 215, 170), Enum.Material.Sand)
+			midrise(cx - 10, cz - 25, 50, 34, rng:NextInteger(30, 70))
+			midrise(cx - 10, cz + 28, 50, 34, rng:NextInteger(25, 55))
+			for z = -60, 60, 20 do
+				palm(Vector3.new(cx + 52, C.LOT_TOP, cz + z))
+			end
+		elseif dist <= 0.5 then
+			-- Downtown skyscrapers
+			lot(bi, bj, Color3.fromRGB(175, 172, 165), Enum.Material.Pavement)
+			for qx = -1, 1, 2 do
+				for qz = -1, 1, 2 do
+					local w, d = rng:NextInteger(38, 50), rng:NextInteger(38, 50)
+					tower(cx + qx * 30, cz + qz * 30, w, d, rng:NextInteger(150, 320))
+				end
+			end
+		elseif dist <= 2.5 then
+			-- Midtown: mixed mid-rise art-deco blocks
+			lot(bi, bj, Color3.fromRGB(175, 172, 165), Enum.Material.Concrete)
+			for qx = -1, 1, 2 do
+				for qz = -1, 1, 2 do
+					if rng:NextNumber() < 0.85 then
+						local hgt = dist <= 1.5 and rng:NextInteger(50, 130) or rng:NextInteger(20, 70)
+						midrise(cx + qx * 30, cz + qz * 30, rng:NextInteger(36, 48), rng:NextInteger(36, 48), hgt)
+					else
+						box(Vector3.new(50, 0.1, 50), CFrame.new(cx + qx * 30, C.LOT_TOP + 0.05, cz + qz * 30), CAR_LOT, Enum.Material.Asphalt, City, "ParkingLot")
+					end
+				end
+			end
+		else
+			-- Suburbs: villas with pools
+			lot(bi, bj, Color3.fromRGB(96, 165, 80), Enum.Material.Grass)
+			for qx = -1, 1, 2 do
+				for qz = -1, 1, 2 do
+					house(cx + qx * 28, cz + qz * 30, qz)
+				end
+			end
+			palm(Vector3.new(cx, C.LOT_TOP, cz))
+		end
+	end
+end
+
+-- Extra job kiosks on busy corners
+missionKiosk(Vector3.new(C.blockCenter(2) + C.BLOCK / 2 - 6.5, C.WALK_TOP, C.blockCenter(2) + C.BLOCK / 2 - 6.5))
+missionKiosk(Vector3.new(C.blockCenter(6) - C.BLOCK / 2 + 6.5, C.WALK_TOP, C.blockCenter(4) - C.BLOCK / 2 + 6.5))
+
+-- Beach: palms, umbrellas, pier and boat spawns --------------------------------
+local beachMid = (C.BEACH_START + C.WATER_START) / 2
+for z = -C.HALF, C.HALF, 45 do
+	palm(Vector3.new(C.BEACH_START + rng:NextNumber(5, 30), 0, z + rng:NextNumber(-10, 10)))
+	if rng:NextNumber() < 0.6 then
+		local u = Vector3.new(beachMid + rng:NextNumber(0, 50), 0, z + rng:NextNumber(-15, 15))
+		box(Vector3.new(0.4, 8, 0.4), CFrame.new(u + Vector3.new(0, 4, 0)), Color3.new(1, 1, 1), Enum.Material.Metal, Nature, "UmbrellaPole")
+		part({ Name = "Umbrella", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 10, 10), CFrame = CFrame.new(u + Vector3.new(0, 8, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = pick(PASTELS), Material = Enum.Material.Fabric }, Nature)
+		box(Vector3.new(3, 0.3, 6), CFrame.new(u + Vector3.new(3, 0.3, 0)), pick(PASTELS), Enum.Material.Fabric, Nature, "Towel")
+	end
+end
+
+local Pier = Instance.new("Folder")
+Pier.Name = "Pier"
+Pier.Parent = City
+local pierZ = 0
+local pierLen = 160
+box(Vector3.new(pierLen, 1, 14), CFrame.new(C.WATER_START - 20 + pierLen / 2, 1.5, pierZ), Color3.fromRGB(150, 110, 70), Enum.Material.WoodPlanks, Pier, "Deck")
+for x = C.WATER_START, C.WATER_START + pierLen - 30, 20 do
+	for s = -1, 1, 2 do
+		box(Vector3.new(1.2, 40, 1.2), CFrame.new(x, -18, pierZ + s * 6.5), Color3.fromRGB(110, 80, 50), Enum.Material.Wood, Pier, "Post")
+	end
+end
+for n = 1, 4 do
+	local bx = C.WATER_START + 20 + n * 28
+	for s = -1, 1, 2 do
+		local spot = box(Vector3.new(4, 1, 4), CFrame.new(bx, 0, pierZ + s * 20) * CFrame.Angles(0, math.rad(90), 0), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, Pier, "BoatSpawn")
+		spot.Transparency = 1
+		spot.CanCollide = false
+		spot.CanQuery = false
+		tag(spot, "BoatSpawn")
+	end
+end
+
+-- Lighting ---------------------------------------------------------------------
+Lighting.ClockTime = 14
+Lighting.Brightness = 2.6
+Lighting.Ambient = Color3.fromRGB(70, 60, 80)
+Lighting.OutdoorAmbient = Color3.fromRGB(140, 130, 150)
+Lighting.EnvironmentDiffuseScale = 0.6
+Lighting.EnvironmentSpecularScale = 0.6
+Lighting.GlobalShadows = true
+pcall(function() Lighting.Technology = Enum.Technology.Future end)
+
+local atm = Instance.new("Atmosphere")
+atm.Density = 0.32
+atm.Offset = 0.1
+atm.Color = Color3.fromRGB(255, 205, 190)
+atm.Decay = Color3.fromRGB(150, 110, 160)
+atm.Glare = 0.4
+atm.Haze = 1.4
+atm.Parent = Lighting
+local bloom = Instance.new("BloomEffect")
+bloom.Intensity = 0.6
+bloom.Size = 28
+bloom.Threshold = 1.6
+bloom.Parent = Lighting
+local cc = Instance.new("ColorCorrectionEffect")
+cc.Name = "Grade"
+cc.Saturation = 0.18
+cc.Contrast = 0.08
+cc.TintColor = Color3.fromRGB(255, 244, 236)
+cc.Parent = Lighting
+local rays = Instance.new("SunRaysEffect")
+rays.Intensity = 0.06
+rays.Parent = Lighting
+
+-- Day / night cycle ----------------------------------------------------------
+local lamps = CollectionService:GetTagged("StreetLamp")
+local bands = CollectionService:GetTagged("WindowBand")
+local function setNight(night)
+	for _, l in ipairs(lamps) do
+		l.Material = night and Enum.Material.Neon or Enum.Material.SmoothPlastic
+		local pl = l:FindFirstChildOfClass("PointLight")
+		if pl then pl.Enabled = night end
+	end
+	for i, b in ipairs(bands) do
+		b.Material = night and Enum.Material.Neon or Enum.Material.SmoothPlastic
+		b.Color = night and ((i % 3 == 0) and Color3.fromRGB(255, 120, 200) or Color3.fromRGB(255, 220, 150)) or Color3.fromRGB(120, 140, 160)
+		if i % 200 == 0 then task.wait() end
+	end
+end
+
+workspace:SetAttribute("CityReady", true)
+print("[Coral Coast] City built")
+
+task.spawn(function()
+	local isNight = nil
+	setNight(false)
+	isNight = false
+	local rate = 24 / (C.DAY_LENGTH_MINUTES * 60)
+	local last = os.clock()
+	while true do
+		task.wait(0.1)
+		local now = os.clock()
+		Lighting.ClockTime = (Lighting.ClockTime + (now - last) * rate) % 24
+		last = now
+		local t = Lighting.ClockTime
+		local night = (t < 6.3) or (t > 18.2)
+		if night ~= isNight then
+			isNight = night
+			setNight(night)
+		end
+	end
+end)
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX0009"><Properties><string name="Name">Vehicles</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- ServerScriptService.Vehicles
+-- Drivable cars and boats (hover-style physics, server-driven), AI traffic, carjacking, explosions.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local CollectionService = game:GetService("CollectionService")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+
+local C = require(ReplicatedStorage:WaitForChild("Config"))
+local Core = require(ServerStorage:WaitForChild("Core"))
+
+while not workspace:GetAttribute("CityReady") do task.wait(0.2) end
+
+local Folder = Instance.new("Folder")
+Folder.Name = "Vehicles"
+Folder.Parent = workspace
+
+local rng = Random.new()
+local CAR_COLORS = {
+	Color3.fromRGB(230, 60, 80), Color3.fromRGB(40, 120, 220), Color3.fromRGB(250, 250, 250),
+	Color3.fromRGB(25, 25, 30), Color3.fromRGB(255, 180, 40), Color3.fromRGB(60, 200, 170),
+	Color3.fromRGB(255, 110, 190), Color3.fromRGB(140, 140, 150), Color3.fromRGB(120, 60, 200),
+}
+
+local vehicles = {} -- [model] = state
+
+local SMOOTH = Enum.SurfaceType.Smooth
+local function newPart(model, cf, name, size, offset, color, material, shape)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cf * offset
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	if shape then p.Shape = shape end
+	p.TopSurface = SMOOTH
+	p.BottomSurface = SMOOTH
+	p.CanCollide = false
+	p.Massless = true
+	p.Parent = model
+	return p
+end
+
+local function weldAll(model, root)
+	for _, p in ipairs(model:GetDescendants()) do
+		if p:IsA("BasePart") and p ~= root then
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = root
+			w.Part1 = p
+			w.Parent = root
+		end
+	end
+end
+
+local function addDrivePrompt(seat, text)
+	local pp = Instance.new("ProximityPrompt")
+	pp.ActionText = text or "Drive"
+	pp.ObjectText = "Vehicle"
+	pp.KeyboardKeyCode = Enum.KeyCode.F
+	pp.MaxActivationDistance = 12
+	pp.RequiresLineOfSight = false
+	pp.Parent = seat
+	pp.Triggered:Connect(function(plr)
+		local char = plr.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum and hum.Health > 0 and not seat.Occupant then
+			seat:Sit(hum)
+		end
+	end)
+	return pp
+end
+
+-- Builders --------------------------------------------------------------------
+-- cf = ground-level CFrame where the vehicle should sit, facing its LookVector
+local function buildCar(cf, color)
+	local model = Instance.new("Model")
+	model.Name = "Car"
+	local spec = C.VEHICLES.car
+	local h = spec.hover
+	local base = cf * CFrame.new(0, h, 0) -- chassis center
+	local chassis = newPart(model, base, "Chassis", Vector3.new(7, 2, 14), CFrame.new(), color)
+	chassis.CanCollide = true
+	chassis.Massless = false
+	chassis.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0, 0, 1, 1)
+	newPart(model, base, "Body", Vector3.new(7.2, 0.8, 14.2), CFrame.new(0, 0.6, 0), color)
+	local glass = newPart(model, base, "Glass", Vector3.new(6.2, 3, 7), CFrame.new(0, 2.5, 1), Color3.fromRGB(30, 40, 50), Enum.Material.Glass)
+	glass.Transparency = 0.45
+	newPart(model, base, "Body", Vector3.new(6.6, 0.4, 6.4), CFrame.new(0, 4.2, 1.2), color)
+	for _, x in ipairs({ -3.7, 3.7 }) do
+		for _, z in ipairs({ -4.6, 4.6 }) do
+			newPart(model, base, "Wheel", Vector3.new(1.2, 2.6, 2.6), CFrame.new(x, -0.9, z), Color3.fromRGB(20, 20, 20), Enum.Material.Rubber, Enum.PartType.Cylinder)
+		end
+	end
+	for _, x in ipairs({ -2.5, 2.5 }) do
+		local hl = newPart(model, base, "Headlight", Vector3.new(1.4, 0.6, 0.2), CFrame.new(x, 0.4, -7.1), Color3.fromRGB(255, 250, 220), Enum.Material.Neon)
+		local sl = Instance.new("SpotLight")
+		sl.Face = Enum.NormalId.Front
+		sl.Range = 45
+		sl.Angle = 50
+		sl.Brightness = 2
+		sl.Parent = hl
+		newPart(model, base, "Taillight", Vector3.new(1.4, 0.6, 0.2), CFrame.new(x, 0.4, 7.1), Color3.fromRGB(255, 30, 30), Enum.Material.Neon)
+	end
+	local seat = Instance.new("VehicleSeat")
+	seat.Name = "DriveSeat"
+	seat.Size = Vector3.new(2, 1, 2)
+	seat.CFrame = base * CFrame.new(-1.5, 1.5, 1.5)
+	seat.Transparency = 1
+	seat.CanCollide = false
+	seat.Massless = true
+	seat.HeadsUpDisplay = false
+	seat.MaxSpeed = 0
+	seat.Torque = 0
+	seat.Parent = model
+	local pseat = Instance.new("Seat")
+	pseat.Name = "PassengerSeat"
+	pseat.Size = Vector3.new(2, 1, 2)
+	pseat.CFrame = base * CFrame.new(1.5, 1.5, 1.5)
+	pseat.Transparency = 1
+	pseat.CanCollide = false
+	pseat.Massless = true
+	pseat.Parent = model
+	model.PrimaryPart = chassis
+	model:SetAttribute("Kind", "car")
+	model:SetAttribute("VehicleHealth", 100)
+	weldAll(model, chassis)
+	return model, chassis, seat
+end
+
+local function buildBoat(cf, color)
+	local model = Instance.new("Model")
+	model.Name = "Speedboat"
+	local h = C.VEHICLES.boat.hover
+	local base = cf * CFrame.new(0, h, 0)
+	local hull = newPart(model, base, "Chassis", Vector3.new(8, 2.4, 16), CFrame.new(), Color3.fromRGB(245, 245, 245))
+	hull.CanCollide = true
+	hull.Massless = false
+	hull.CustomPhysicalProperties = PhysicalProperties.new(0.3, 0, 0, 1, 1)
+	local bow = Instance.new("WedgePart")
+	bow.Name = "Bow"
+	bow.Size = Vector3.new(8, 2.4, 6)
+	bow.CFrame = base * CFrame.new(0, 0, -11)
+	bow.Color = Color3.fromRGB(245, 245, 245)
+	bow.CanCollide = false
+	bow.Massless = true
+	bow.Parent = model
+	newPart(model, base, "Body", Vector3.new(8.2, 0.6, 16.2), CFrame.new(0, 0.3, 0), color)
+	local ws = newPart(model, base, "Glass", Vector3.new(7, 2, 0.3), CFrame.new(0, 2.2, -2) * CFrame.Angles(math.rad(-25), 0, 0), Color3.fromRGB(40, 60, 70), Enum.Material.Glass)
+	ws.Transparency = 0.4
+	local seat = Instance.new("VehicleSeat")
+	seat.Name = "DriveSeat"
+	seat.Size = Vector3.new(2, 1, 2)
+	seat.CFrame = base * CFrame.new(0, 1.7, 1)
+	seat.Color = Color3.fromRGB(60, 40, 30)
+	seat.Massless = true
+	seat.HeadsUpDisplay = false
+	seat.MaxSpeed = 0
+	seat.Torque = 0
+	seat.Parent = model
+	model.PrimaryPart = hull
+	model:SetAttribute("Kind", "boat")
+	model:SetAttribute("VehicleHealth", 100)
+	weldAll(model, hull)
+	return model, hull, seat
+end
+
+-- Physics setup (unanchored, server-owned, kept upright) ----------------------
+local function setupPhysics(chassis)
+	local att = chassis:FindFirstChild("UprightAttachment")
+	if not att then
+		att = Instance.new("Attachment")
+		att.Name = "UprightAttachment"
+		att.CFrame = CFrame.fromMatrix(Vector3.zero, Vector3.yAxis, Vector3.zAxis)
+		att.Parent = chassis
+		local ao = Instance.new("AlignOrientation")
+		ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
+		ao.AlignType = Enum.AlignType.PrimaryAxisParallel
+		ao.PrimaryAxis = Vector3.yAxis
+		ao.Attachment0 = att
+		ao.MaxTorque = 5e6
+		ao.Responsiveness = 25
+		ao.Parent = chassis
+	end
+	for _, p in ipairs(chassis.Parent:GetDescendants()) do
+		if p:IsA("BasePart") then p.Anchored = false end
+	end
+	pcall(function() chassis:SetNetworkOwner(nil) end)
+end
+
+local explode -- forward declaration
+
+local function register(model, chassis, seat, mode)
+	local st = { model = model, chassis = chassis, seat = seat, speed = 0, mode = mode, lastUsed = os.clock() }
+	vehicles[model] = st
+
+	addDrivePrompt(seat, mode == "traffic" and "Carjack" or "Drive")
+
+	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+		local occ = seat.Occupant
+		st.lastUsed = os.clock()
+		local plr = occ and Players:GetPlayerFromCharacter(occ.Parent)
+		st.driver = plr
+		local pp = seat:FindFirstChildOfClass("ProximityPrompt")
+		if pp then pp.Enabled = occ == nil end
+		if plr and st.mode == "traffic" then
+			st.mode = "player"
+			setupPhysics(chassis)
+			Core.crime(plr, "Carjack")
+			Core.notify(plr, "Vehicle stolen", "info")
+			if pp then pp.ActionText = "Drive" end
+		elseif plr then
+			st.mode = "player"
+		end
+		-- the driver's client simulates (drives) the vehicle; server takes it back when empty
+		if not st.dead and st.mode ~= "traffic" then
+			pcall(function() chassis:SetNetworkOwner(plr) end)
+		end
+	end)
+
+	-- Run-over damage
+	local hitDebounce = {}
+	chassis.Touched:Connect(function(hit)
+		local hum = hit.Parent and hit.Parent:FindFirstChildOfClass("Humanoid")
+		if not hum or hum.Health <= 0 then return end
+		if seat.Occupant == hum then return end
+		local vel = chassis.AssemblyLinearVelocity.Magnitude
+		if st.mode == "traffic" then vel = st.speed end
+		if vel < 25 then return end
+		if hitDebounce[hum] and os.clock() - hitDebounce[hum] < 1 then return end
+		hitDebounce[hum] = os.clock()
+		Core.damage(hum, math.clamp(vel * 0.7, 15, 100), st.driver)
+		hum:ChangeState(Enum.HumanoidStateType.FallingDown)
+		local root = hum.Parent:FindFirstChild("HumanoidRootPart")
+		if root then
+			root.AssemblyLinearVelocity = chassis.CFrame.LookVector * vel * 0.6 + Vector3.new(0, 25, 0)
+		end
+		Core.Signals.Panic:Fire(chassis.Position, 40)
+	end)
+
+	model:GetAttributeChangedSignal("VehicleHealth"):Connect(function()
+		if (model:GetAttribute("VehicleHealth") or 0) <= 0 and not st.dead then
+			explode(st)
+		end
+	end)
+	return st
+end
+
+explode = function(st)
+	st.dead = true
+	local model, chassis = st.model, st.chassis
+	if st.mode == "traffic" then
+		st.mode = "wreck"
+		setupPhysics(chassis)
+	end
+	st.mode = "wreck"
+	local pos = chassis.Position
+	local ex = Instance.new("Explosion")
+	ex.Position = pos
+	ex.BlastRadius = 16
+	ex.BlastPressure = 250000
+	ex.DestroyJointRadiusPercent = 0
+	ex.Parent = workspace
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local char = plr.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if root and hum then
+			local d = (root.Position - pos).Magnitude
+			if d < 16 then Core.damage(hum, 110 * (1 - d / 20), nil) end
+		end
+	end
+	local npcs = workspace:FindFirstChild("NPCs")
+	if npcs then
+		for _, npc in ipairs(npcs:GetDescendants()) do
+			if npc:IsA("Humanoid") and npc.Parent:FindFirstChild("HumanoidRootPart") then
+				local d = (npc.Parent.HumanoidRootPart.Position - pos).Magnitude
+				if d < 16 then Core.damage(npc, 120, st.lastAttacker) end
+			end
+		end
+	end
+	local sw = st.seat:FindFirstChild("SeatWeld")
+	if sw then sw:Destroy() end
+	for _, p in ipairs(model:GetDescendants()) do
+		if p:IsA("BasePart") then
+			p.Color = Color3.fromRGB(30, 28, 26)
+			if p.Material == Enum.Material.Neon then p.Material = Enum.Material.SmoothPlastic end
+		elseif p:IsA("ProximityPrompt") or p:IsA("Light") or p:IsA("AlignOrientation") then
+			p:Destroy()
+		end
+	end
+	local fire = Instance.new("Fire")
+	fire.Size = 10
+	fire.Heat = 12
+	fire.Parent = chassis
+	task.delay(15, function()
+		vehicles[model] = nil
+		model:Destroy()
+	end)
+end
+
+-- Spawning ----------------------------------------------------------------------
+local function roadCF(alongX, roadIndex, blockIndex, t, forward)
+	-- position on the right-hand curb lane of a road segment
+	local rc = C.roadCenter(roadIndex)
+	local bc = C.blockCenter(blockIndex) + t * (C.BLOCK / 2 - 12)
+	local laneOff = C.ROAD / 2 - 5
+	local pos, dir
+	if alongX then
+		dir = Vector3.new(forward, 0, 0)
+		pos = Vector3.new(bc, C.ROAD_TOP, rc)
+	else
+		dir = Vector3.new(0, 0, forward)
+		pos = Vector3.new(rc, C.ROAD_TOP, bc)
+	end
+	local right = dir:Cross(Vector3.yAxis)
+	pos = pos + right * laneOff
+	return CFrame.lookAt(pos, pos + dir)
+end
+
+local function countMode(mode)
+	local n = 0
+	for _, st in pairs(vehicles) do
+		if st.mode == mode then n = n + 1 end
+	end
+	return n
+end
+
+local function spawnParked()
+	local cf = roadCF(rng:NextNumber() < 0.5, rng:NextInteger(0, C.BLOCKS), rng:NextInteger(0, C.BLOCKS - 1), rng:NextNumber(-1, 1), rng:NextNumber() < 0.5 and 1 or -1)
+	-- don't spawn on top of something
+	local params = OverlapParams.new()
+	params.FilterDescendantsInstances = { workspace:FindFirstChild("City") }
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	if #workspace:GetPartBoundsInBox(cf * CFrame.new(0, 3, 0), Vector3.new(9, 5, 16), params) > 0 then return end
+	local model, chassis, seat = buildCar(cf, CAR_COLORS[rng:NextInteger(1, #CAR_COLORS)])
+	model.Parent = Folder
+	setupPhysics(chassis)
+	register(model, chassis, seat, "parked")
+end
+
+local function spawnBoat(spot)
+	local model, hull, seat = buildBoat(spot.CFrame * CFrame.new(0, -C.VEHICLES.boat.hover + 0.2, 0), CAR_COLORS[rng:NextInteger(1, #CAR_COLORS)])
+	model.Parent = Folder
+	setupPhysics(hull)
+	local st = register(model, hull, seat, "parked")
+	st.spot = spot
+end
+
+-- Traffic AI ---------------------------------------------------------------------
+local traffic = {}
+local function nodePos(i, k)
+	return Vector3.new(C.roadCenter(i), C.ROAD_TOP + C.VEHICLES.car.hover, C.roadCenter(k))
+end
+local function laneOffset(di, dk)
+	local d = Vector3.new(di, 0, dk)
+	return d:Cross(Vector3.yAxis) * (C.ROAD / 4)
+end
+local DIRS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
+local function validDir(i, k, d)
+	local ni, nk = i + d[1], k + d[2]
+	return ni >= 0 and ni <= C.BLOCKS and nk >= 0 and nk <= C.BLOCKS
+end
+
+local function chooseDir(i, k, prev)
+	local options = {}
+	for _, d in ipairs(DIRS) do
+		local reverse = prev and d[1] == -prev[1] and d[2] == -prev[2]
+		if validDir(i, k, d) and not reverse then
+			table.insert(options, d)
+			if prev and d[1] == prev[1] and d[2] == prev[2] then
+				table.insert(options, d) -- prefer going straight
+			end
+		end
+	end
+	if #options == 0 then return { -prev[1], -prev[2] } end
+	return options[rng:NextInteger(1, #options)]
+end
+
+local function queueSegment(t, newDir)
+	local off = laneOffset(newDir[1], newDir[2])
+	table.insert(t.wps, nodePos(t.i, t.k) + off)
+	t.dir = newDir
+	t.i, t.k = t.i + newDir[1], t.k + newDir[2]
+	table.insert(t.wps, nodePos(t.i, t.k) + off)
+end
+
+local function spawnTraffic()
+	local i, k = rng:NextInteger(0, C.BLOCKS), rng:NextInteger(0, C.BLOCKS)
+	local dir = chooseDir(i, k, nil)
+	local start = nodePos(i, k) + laneOffset(dir[1], dir[2])
+	-- stay away from players
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local r = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+		if r and (r.Position - start).Magnitude < 60 then return end
+	end
+	local look = Vector3.new(dir[1], 0, dir[2])
+	local groundCF = CFrame.lookAt(start - Vector3.new(0, C.VEHICLES.car.hover, 0), start - Vector3.new(0, C.VEHICLES.car.hover, 0) + look)
+	local model, chassis, seat = buildCar(groundCF, CAR_COLORS[rng:NextInteger(1, #CAR_COLORS)])
+	for _, p in ipairs(model:GetDescendants()) do
+		if p:IsA("BasePart") then p.Anchored = true end
+	end
+	model.Parent = Folder
+	local st = register(model, chassis, seat, "traffic")
+	local t = { st = st, i = i, k = k, dir = dir, wps = {}, pos = start, look = look, blocked = 0 }
+	t.i, t.k = i + dir[1], k + dir[2]
+	table.insert(t.wps, nodePos(t.i, t.k) + laneOffset(dir[1], dir[2]))
+	traffic[model] = t
+	st.speed = 32
+end
+
+local trafficParams = RaycastParams.new()
+trafficParams.FilterType = Enum.RaycastFilterType.Exclude
+
+local function stepTraffic(t, dt)
+	local st = t.st
+	if st.mode ~= "traffic" then
+		traffic[st.model] = nil
+		return
+	end
+	-- obstacle check: stop for people and player vehicles
+	trafficParams.FilterDescendantsInstances = { st.model, workspace:FindFirstChild("City") }
+	local ahead = workspace:Raycast(t.pos + Vector3.new(0, 0.5, 0) + t.look * 7, t.look * 16, trafficParams)
+	local blocked = false
+	if ahead then
+		local m = ahead.Instance:FindFirstAncestorOfClass("Model")
+		local isTraffic = m and traffic[m] ~= nil
+		if not isTraffic then blocked = true end
+	end
+	if blocked then
+		t.blocked = t.blocked + dt
+		if t.blocked < 4 then
+			st.speed = 0
+			return
+		end
+	else
+		t.blocked = 0
+	end
+	st.speed = 32
+	local move = st.speed * dt
+	while move > 0 and #t.wps > 0 do
+		local wp = t.wps[1]
+		local delta = wp - t.pos
+		local dist = delta.Magnitude
+		if dist <= move or dist < 0.05 then
+			t.pos = wp
+			move = move - dist
+			table.remove(t.wps, 1)
+			if #t.wps == 0 then
+				queueSegment(t, chooseDir(t.i, t.k, t.dir))
+			end
+		else
+			t.pos = t.pos + delta.Unit * move
+			local want = delta.Unit
+			t.look = t.look:Lerp(want, math.min(1, dt * 7))
+			if t.look.Magnitude < 0.01 then t.look = want end
+			t.look = t.look.Unit
+			move = 0
+		end
+	end
+	st.model:PivotTo(CFrame.lookAt(t.pos, t.pos + t.look))
+end
+
+-- Main loop ---------------------------------------------------------------------------
+RunService.Heartbeat:Connect(function(dt)
+	dt = math.min(dt, 0.1)
+	for _, t in pairs(traffic) do
+		stepTraffic(t, dt)
+	end
+	for _, st in pairs(vehicles) do
+		if st.seat.Occupant then st.lastUsed = os.clock() end
+	end
+end)
+
+-- Population manager ------------------------------------------------------------------
+local function nearestPlayerDist(pos)
+	local best = math.huge
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local r = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+		if r then best = math.min(best, (r.Position - pos).Magnitude) end
+	end
+	return best
+end
+
+for _ = 1, C.MAX_PARKED do spawnParked() end
+for _, spot in ipairs(CollectionService:GetTagged("BoatSpawn")) do
+	if countMode("parked") < C.MAX_PARKED + C.MAX_BOATS and rng:NextNumber() < 0.6 then spawnBoat(spot) end
+end
+for _ = 1, C.MAX_TRAFFIC do spawnTraffic() end
+
+task.spawn(function()
+	while true do
+		task.wait(3)
+		-- clean up abandoned player cars far from everyone
+		for model, st in pairs(vehicles) do
+			if (st.mode == "player" or st.mode == "parked") and not st.seat.Occupant and not st.dead then
+				local far = nearestPlayerDist(st.chassis.Position) > 500
+				local stale = os.clock() - st.lastUsed > 90
+				local fell = st.chassis.Position.Y < -60
+				if fell or (far and (st.mode == "player" or stale)) then
+					vehicles[model] = nil
+					model:Destroy()
+				end
+			end
+		end
+		local cars, boats = 0, 0
+		for _, st in pairs(vehicles) do
+			if st.mode == "parked" then
+				if st.model:GetAttribute("Kind") == "boat" then boats = boats + 1 else cars = cars + 1 end
+			end
+		end
+		if cars < C.MAX_PARKED then spawnParked() end
+		if boats < C.MAX_BOATS then
+			local spots = CollectionService:GetTagged("BoatSpawn")
+			if #spots > 0 then
+				local s = spots[rng:NextInteger(1, #spots)]
+				if nearestPlayerDist(s.Position) > 80 then spawnBoat(s) end
+			end
+		end
+		local n = 0
+		for _ in pairs(traffic) do n = n + 1 end
+		if n < C.MAX_TRAFFIC then spawnTraffic() end
+	end
+end)
+
+-- Recolor helper used by the Spray & Go shop (via attribute) -----------------------------
+_G.CoralCoastRepaint = function(model)
+	local col = CAR_COLORS[rng:NextInteger(1, #CAR_COLORS)]
+	for _, p in ipairs(model:GetDescendants()) do
+		if p:IsA("BasePart") and (p.Name == "Body" or p.Name == "Chassis") then p.Color = col end
+	end
+	model:SetAttribute("VehicleHealth", 100)
+end
+
+print("[Coral Coast] Vehicles ready")
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX0010"><Properties><string name="Name">GameManager</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- ServerScriptService.GameManager
+-- Players & saving, wanted level + police AI, pedestrians, shops, robberies, properties, repaint, jobs.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local PathfindingService = game:GetService("PathfindingService")
+local DataStoreService = game:GetService("DataStoreService")
+
+local C = require(ReplicatedStorage:WaitForChild("Config"))
+local Core = require(ServerStorage:WaitForChild("Core"))
+
+while not workspace:GetAttribute("CityReady") do task.wait(0.2) end
+
+local rng = Random.new()
+
+local NPCs = Instance.new("Folder")
+NPCs.Name = "NPCs"
+NPCs.Parent = workspace
+local PoliceFolder = Instance.new("Folder")
+PoliceFolder.Name = "Police"
+PoliceFolder.Parent = NPCs
+local CivFolder = Instance.new("Folder")
+CivFolder.Name = "Civilians"
+CivFolder.Parent = NPCs
+
+--------------------------------------------------------------------------------
+-- Saving
+--------------------------------------------------------------------------------
+local store
+pcall(function() store = DataStoreService:GetDataStore("CoralCoast_v1") end)
+local profiles = {} -- [plr] = { weapons = {Pistol=true}, props = {Safehouse1=true} }
+
+local function loadData(plr)
+	local data
+	if store then
+		local ok, res = pcall(function() return store:GetAsync("p_" .. plr.UserId) end)
+		if ok then data = res end
+	end
+	data = type(data) == "table" and data or {}
+	data.cash = data.cash or C.START_CASH
+	data.weapons = data.weapons or {}
+	data.props = data.props or {}
+	return data
+end
+
+local function saveData(plr)
+	local prof = profiles[plr]
+	if not store or not prof then return end
+	local data = { cash = Core.getCash(plr), weapons = prof.weapons, props = prof.props }
+	pcall(function() store:SetAsync("p_" .. plr.UserId, data) end)
+end
+
+--------------------------------------------------------------------------------
+-- Weapons (tools)
+--------------------------------------------------------------------------------
+local function makeTool(name)
+	local tool = Instance.new("Tool")
+	tool.Name = name
+	tool.CanBeDropped = false
+	tool.ToolTip = name
+	if name == "Fists" then
+		tool.RequiresHandle = false
+	else
+		local h = Instance.new("Part")
+		h.Name = "Handle"
+		h.CanCollide = false
+		h.Massless = true
+		h.Color = Color3.fromRGB(35, 35, 38)
+		h.Material = Enum.Material.Metal
+		h.Size = name == "SMG" and Vector3.new(0.5, 1.2, 2.6) or Vector3.new(0.4, 1, 1.6)
+		h.Parent = tool
+		local muzzle = Instance.new("Attachment")
+		muzzle.Name = "Muzzle"
+		muzzle.Position = Vector3.new(0, 0.2, -h.Size.Z / 2)
+		muzzle.Parent = h
+	end
+	return tool
+end
+
+local function giveWeapon(plr, name)
+	local gear = plr:FindFirstChild("StarterGear")
+	if gear and not gear:FindFirstChild(name) then makeTool(name).Parent = gear end
+	local bp = plr:FindFirstChild("Backpack")
+	local char = plr.Character
+	if bp and not bp:FindFirstChild(name) and not (char and char:FindFirstChild(name)) then
+		makeTool(name).Parent = bp
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Players
+--------------------------------------------------------------------------------
+local function firstTagged(tagName)
+	return CollectionService:GetTagged(tagName)[1]
+end
+
+local ensureR6 -- defined further down (needs the NPC animation helper)
+
+local function onCharacter(plr, char)
+	local hum = char:WaitForChild("Humanoid")
+	if ensureR6 and ensureR6(plr, char, hum) then
+		return -- character is being swapped for an R6 copy; CharacterAdded fires again
+	end
+	hum.WalkSpeed = C.PLAYER_WALK
+	local where = plr:GetAttribute("RespawnAt")
+	if where then
+		plr:SetAttribute("RespawnAt", nil)
+		local spot = firstTagged(where == "Police" and "PoliceSpawn" or "HospitalSpawn")
+		if spot then
+			task.defer(function()
+				char:PivotTo(CFrame.new(spot.Position + Vector3.new(0, 4, 0)))
+			end)
+		end
+	end
+	hum.Died:Connect(function()
+		local loss = math.floor(Core.getCash(plr) * 0.1)
+		if loss > 0 then Core.addCash(plr, -loss, true) end
+		Core.notify(plr, "WRECKED", "big")
+		Core.setWanted(plr, 0)
+		plr:SetAttribute("Armor", 0)
+		plr:SetAttribute("RespawnAt", "Hospital")
+	end)
+end
+
+local function setupPlayer(plr)
+	local data = loadData(plr)
+	profiles[plr] = { weapons = data.weapons, props = data.props }
+
+	local ls = Instance.new("Folder")
+	ls.Name = "leaderstats"
+	local cash = Instance.new("IntValue")
+	cash.Name = "Cash"
+	cash.Value = data.cash
+	cash.Parent = ls
+	local wanted = Instance.new("IntValue")
+	wanted.Name = "Wanted"
+	wanted.Parent = ls
+	ls.Parent = plr
+
+	plr:SetAttribute("Wanted", 0)
+	plr:SetAttribute("Armor", 0)
+	plr:SetAttribute("LastSeen", os.clock())
+
+	local gear = plr:WaitForChild("StarterGear", 10)
+	if gear then
+		makeTool("Fists").Parent = gear
+		for name in pairs(data.weapons) do
+			if C.WEAPONS[name] then makeTool(name).Parent = gear end
+		end
+	end
+
+	plr.CharacterAdded:Connect(function(char) onCharacter(plr, char) end)
+	if plr.Character then
+		onCharacter(plr, plr.Character)
+		giveWeapon(plr, "Fists")
+		for name in pairs(data.weapons) do
+			if C.WEAPONS[name] then giveWeapon(plr, name) end
+		end
+	end
+end
+
+Players.PlayerAdded:Connect(setupPlayer)
+for _, plr in ipairs(Players:GetPlayers()) do
+	task.spawn(setupPlayer, plr)
+end
+
+Players.PlayerRemoving:Connect(function(plr)
+	saveData(plr)
+	profiles[plr] = nil
+end)
+
+game:BindToClose(function()
+	for _, plr in ipairs(Players:GetPlayers()) do saveData(plr) end
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(120)
+		for _, plr in ipairs(Players:GetPlayers()) do saveData(plr) end
+	end
+end)
+
+--------------------------------------------------------------------------------
+-- NPC helpers
+--------------------------------------------------------------------------------
+local ANIMS = { -- default R6 animations
+	idle = "rbxassetid://180435571",
+	walk = "rbxassetid://180426354",
+	run = "rbxassetid://180426354",
+	jump = "rbxassetid://125750702",
+	fall = "rbxassetid://180436148",
+}
+
+local function animate(hum)
+	local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator", hum)
+	local tracks = {}
+	for k, id in pairs(ANIMS) do
+		local a = Instance.new("Animation")
+		a.AnimationId = id
+		local ok, tr = pcall(function() return animator:LoadAnimation(a) end)
+		if ok then tracks[k] = tr end
+	end
+	local current
+	local function play(name)
+		if current == name then return end
+		if current and tracks[current] then tracks[current]:Stop(0.2) end
+		current = name
+		if tracks[name] then tracks[name]:Play(0.2) end
+	end
+	play("idle")
+	hum.Running:Connect(function(speed)
+		if speed > 14 then play("run") elseif speed > 0.5 then play("walk") else play("idle") end
+	end)
+	hum.StateChanged:Connect(function(_, new)
+		if new == Enum.HumanoidStateType.Jumping then play("jump")
+		elseif new == Enum.HumanoidStateType.Freefall then play("fall")
+		elseif new == Enum.HumanoidStateType.Landed then play("idle") end
+	end)
+end
+
+-- Players: force R6 even if the place's avatar setting is R15
+ensureR6 = function(plr, char, hum)
+	if hum.RigType == Enum.HumanoidRigType.R6 then
+		if not char:FindFirstChild("Animate") then animate(hum) end
+		return false
+	end
+	local ok, desc = pcall(function() return hum:GetAppliedDescription() end)
+	if not ok or not desc then
+		ok, desc = pcall(function() return Players:GetHumanoidDescriptionFromUserId(math.max(1, plr.UserId)) end)
+	end
+	if not ok or not desc then desc = Instance.new("HumanoidDescription") end
+	local ok2, r6 = pcall(function()
+		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R6)
+	end)
+	if not ok2 or not r6 then return false end
+	task.defer(function()
+		if plr.Character ~= char then return end
+		r6.Name = plr.Name
+		local pivot = char:GetPivot()
+		plr.Character = r6
+		r6:PivotTo(pivot)
+		r6.Parent = workspace
+		char:Destroy()
+	end)
+	return true
+end
+
+local SKINS = {
+	Color3.fromRGB(255, 220, 190), Color3.fromRGB(234, 184, 146), Color3.fromRGB(198, 134, 94),
+	Color3.fromRGB(141, 85, 54), Color3.fromRGB(94, 58, 38),
+}
+local CLOTHES = {
+	Color3.fromRGB(255, 120, 150), Color3.fromRGB(80, 200, 190), Color3.fromRGB(250, 250, 250),
+	Color3.fromRGB(255, 200, 80), Color3.fromRGB(120, 120, 220), Color3.fromRGB(60, 60, 60),
+	Color3.fromRGB(230, 90, 60), Color3.fromRGB(120, 200, 100),
+}
+
+local function makeNPC(name, torso, legs, parent, pos)
+	local desc = Instance.new("HumanoidDescription")
+	local skin = SKINS[rng:NextInteger(1, #SKINS)]
+	desc.HeadColor = skin
+	desc.LeftArmColor = skin
+	desc.RightArmColor = skin
+	desc.TorsoColor = torso
+	desc.LeftLegColor = legs
+	desc.RightLegColor = legs
+	local ok, model = pcall(function()
+		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R6)
+	end)
+	if not ok or not model then return nil end
+	model.Name = name
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	hum.BreakJointsOnDeath = false
+	local animScript = model:FindFirstChild("Animate")
+	if animScript then animScript:Destroy() end
+	model:PivotTo(CFrame.new(pos + Vector3.new(0, 3, 0)))
+	model.Parent = parent
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if root then pcall(function() root:SetNetworkOwner(nil) end) end
+	animate(hum)
+	return model, hum, root
+end
+
+-- Sidewalk node grid (block corners) -------------------------------------------
+local XS = {}
+for j = 0, C.BLOCKS - 1 do
+	table.insert(XS, C.blockCenter(j) - C.BLOCK / 2 + 4)
+	table.insert(XS, C.blockCenter(j) + C.BLOCK / 2 - 4)
+end
+local NODE_COUNT = #XS
+local function nodeWorld(a, b)
+	return Vector3.new(XS[a], C.WALK_TOP + 3, XS[b])
+end
+local function nearestIndex(v)
+	local best, bi = math.huge, 1
+	for i, x in ipairs(XS) do
+		local d = math.abs(x - v)
+		if d < best then best, bi = d, i end
+	end
+	return bi
+end
+local function randomNodeNear(pos, minD, maxD)
+	for _ = 1, 30 do
+		local a, b = rng:NextInteger(1, NODE_COUNT), rng:NextInteger(1, NODE_COUNT)
+		local p = nodeWorld(a, b)
+		local d = (p - pos).Magnitude
+		if d >= minD and d <= maxD then return p, a, b end
+	end
+	local a, b = rng:NextInteger(1, NODE_COUNT), rng:NextInteger(1, NODE_COUNT)
+	return nodeWorld(a, b), a, b
+end
+
+local losParams = RaycastParams.new()
+losParams.FilterType = Enum.RaycastFilterType.Exclude
+local function hasLOS(from, to, extra)
+	local filter = { NPCs, workspace:FindFirstChild("Vehicles") }
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr.Character then table.insert(filter, plr.Character) end
+	end
+	if extra then table.insert(filter, extra) end
+	losParams.FilterDescendantsInstances = filter
+	return workspace:Raycast(from, to - from, losParams) == nil
+end
+
+-- Movement with pathfinding fallback
+local function moveToward(st, hum, root, goal)
+	local flat = Vector3.new(goal.X - root.Position.X, 0, goal.Z - root.Position.Z)
+	if flat.Magnitude < 30 or hasLOS(root.Position, goal) then
+		hum:MoveTo(goal)
+		st.wps = nil
+		return
+	end
+	if not st.wps or os.clock() - (st.pathTime or 0) > 2.5 then
+		st.pathTime = os.clock()
+		local path = PathfindingService:CreatePath({ AgentRadius = 2.5, AgentHeight = 5.5, AgentCanJump = true })
+		local ok = pcall(function() path:ComputeAsync(root.Position, goal) end)
+		if ok and path.Status == Enum.PathStatus.Success then
+			st.wps = path:GetWaypoints()
+			st.idx = math.min(2, #st.wps)
+		else
+			st.wps = nil
+		end
+	end
+	if st.wps and st.wps[st.idx] then
+		local wp = st.wps[st.idx]
+		hum:MoveTo(wp.Position)
+		if wp.Action == Enum.PathWaypointAction.Jump then hum.Jump = true end
+		if (Vector3.new(wp.Position.X, 0, wp.Position.Z) - Vector3.new(root.Position.X, 0, root.Position.Z)).Magnitude < 4 then
+			st.idx = st.idx + 1
+		end
+	else
+		hum:MoveTo(goal)
+	end
+	-- unstick
+	if st.lastPos and (st.lastPos - root.Position).Magnitude < 0.5 then hum.Jump = true end
+	st.lastPos = root.Position
+end
+
+--------------------------------------------------------------------------------
+-- Kill credit (civilians and cops)
+--------------------------------------------------------------------------------
+local function killer(hum)
+	local uid = hum:GetAttribute("LastAttacker")
+	local t = hum:GetAttribute("LastAttackTime")
+	if uid and t and os.clock() - t < 6 then
+		return Players:GetPlayerByUserId(uid)
+	end
+	return nil
+end
+
+--------------------------------------------------------------------------------
+-- Police
+--------------------------------------------------------------------------------
+local bustProgress = {}
+
+local function busted(plr)
+	local char = plr.Character
+	local loss = math.floor(Core.getCash(plr) * 0.1)
+	if loss > 0 then Core.addCash(plr, -loss, true) end
+	Core.setWanted(plr, 0)
+	Core.notify(plr, "ARRESTED", "big")
+	bustProgress[plr] = 0
+	local spot = firstTagged("PoliceSpawn")
+	if char and spot then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		if hum then hum.Sit = false end
+		task.wait(0.2)
+		char:PivotTo(CFrame.new(spot.Position + Vector3.new(0, 4, 0)))
+	end
+end
+
+local function copBrain(cop, hum, root, plr)
+	local st = {}
+	local lastAttack, lastShot = 0, 0
+	while cop.Parent and hum.Health > 0 do
+		local wanted = plr.Parent and Core.getWanted(plr) or 0
+		local char = plr.Character
+		local troot = char and char:FindFirstChild("HumanoidRootPart")
+		local thum = char and char:FindFirstChildOfClass("Humanoid")
+		if wanted == 0 or not troot or not thum or thum.Health <= 0 then break end
+
+		hum.WalkSpeed = math.min(16 + wanted * 2.2, 26)
+		local dist = (troot.Position - root.Position).Magnitude
+		local see = dist < 140 and hasLOS(root.Position + Vector3.new(0, 1.5, 0), troot.Position)
+		if see then Core.markSeen(plr) end
+
+		if dist > 5 then
+			moveToward(st, hum, root, troot.Position)
+		else
+			hum:MoveTo(root.Position)
+		end
+
+		local now = os.clock()
+		-- melee / arrest
+		if dist <= 6 and now - lastAttack > 1 then
+			lastAttack = now
+			if wanted <= 2 then
+				Core.damage(thum, 6, nil)
+				local inCar = thum.SeatPart ~= nil
+				if not inCar and troot.AssemblyLinearVelocity.Magnitude < 8 then
+					bustProgress[plr] = (bustProgress[plr] or 0) + 1
+					Core.notify(plr, "Getting arrested! Run!", "info")
+					if bustProgress[plr] >= 3 then busted(plr) break end
+				end
+			else
+				Core.damage(thum, 12, nil)
+			end
+		end
+		-- shooting at 3+ stars
+		if wanted >= 3 and see and dist < 110 and now - lastShot > 1.3 then
+			lastShot = now
+			local from = root.Position + Vector3.new(0, 1.5, 0)
+			local chance = 0.5 - dist / 300
+			if thum.SeatPart then chance = chance * 0.6 end
+			local aim = troot.Position
+			if rng:NextNumber() > chance then
+				aim = aim + Vector3.new(rng:NextNumber(-4, 4), rng:NextNumber(-2, 3), rng:NextNumber(-4, 4))
+			else
+				Core.damage(thum, 8 + wanted, nil)
+			end
+			Core.tracer(from, aim, Color3.fromRGB(255, 240, 160))
+		end
+		task.wait(0.2)
+	end
+	-- walk off and despawn
+	task.wait(4)
+	if cop.Parent then cop:Destroy() end
+end
+
+local function spawnCop(plr, near)
+	local pos = randomNodeNear(near, 90, 220)
+	local cop, hum, root = makeNPC("Officer", Color3.fromRGB(25, 45, 110), Color3.fromRGB(20, 20, 35), PoliceFolder, pos)
+	if not cop then return end
+	cop:SetAttribute("NPCType", "Police")
+	cop:SetAttribute("Target", plr.UserId)
+	hum.MaxHealth = 120
+	hum.Health = 120
+	-- cap + badge
+	local head = cop:FindFirstChild("Head")
+	if head then
+		local cap = Instance.new("Part")
+		cap.Name = "Cap"
+		cap.Size = Vector3.new(1.3, 0.4, 1.4)
+		cap.Color = Color3.fromRGB(20, 30, 80)
+		cap.CanCollide = false
+		cap.Massless = true
+		cap.CFrame = head.CFrame * CFrame.new(0, 0.6, -0.05)
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = head
+		w.Part1 = cap
+		w.Parent = cap
+		cap.Parent = cop
+	end
+	hum.Died:Connect(function()
+		local k = killer(hum)
+		if k then Core.crime(k, "KillCop") end
+		task.delay(6, function() if cop.Parent then cop:Destroy() end end)
+	end)
+	task.spawn(copBrain, cop, hum, root, plr)
+end
+
+-- Wanted manager loop
+task.spawn(function()
+	while true do
+		task.wait(1)
+		local total = #PoliceFolder:GetChildren()
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local w = Core.getWanted(plr)
+			local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+			if w > 0 and root then
+				local mine = 0
+				for _, cop in ipairs(PoliceFolder:GetChildren()) do
+					if cop:GetAttribute("Target") == plr.UserId then
+						local h = cop:FindFirstChildOfClass("Humanoid")
+						if h and h.Health > 0 then mine = mine + 1 end
+					end
+				end
+				if mine < math.min(w * 2, 10) and total < C.MAX_COPS then
+					spawnCop(plr, root.Position)
+					total = total + 1
+				end
+				-- lose the cops: stay out of sight long enough
+				local unseen = os.clock() - (plr:GetAttribute("LastSeen") or os.clock())
+				if unseen > 10 + w * 4 then
+					Core.setWanted(plr, w - 1)
+					if w - 1 == 0 then Core.notify(plr, "You lost the cops", "info") end
+				end
+			end
+			if bustProgress[plr] and bustProgress[plr] > 0 then
+				bustProgress[plr] = math.max(0, bustProgress[plr] - 0.25)
+			end
+		end
+	end
+end)
+
+--------------------------------------------------------------------------------
+-- Pedestrians
+--------------------------------------------------------------------------------
+local civStates = {}
+
+Core.Signals.Panic.Event:Connect(function(pos, radius)
+	for model, st in pairs(civStates) do
+		local root = model:FindFirstChild("HumanoidRootPart")
+		if root and (root.Position - pos).Magnitude < radius then
+			st.fleeUntil = os.clock() + 6
+			st.fleeFrom = pos
+		end
+	end
+end)
+
+local function civBrain(model, hum, root, st)
+	local prevA, prevB
+	while model.Parent and hum.Health > 0 do
+		local now = os.clock()
+		if st.fleeUntil and now < st.fleeUntil then
+			hum.WalkSpeed = 22
+			local away = Vector3.new(root.Position.X - st.fleeFrom.X, 0, root.Position.Z - st.fleeFrom.Z)
+			if away.Magnitude < 0.1 then away = Vector3.new(1, 0, 0) end
+			hum:MoveTo(root.Position + away.Unit * 30)
+			st.target = nil
+		else
+			hum.WalkSpeed = st.walkSpeed or 8
+			if not st.target then
+				st.a, st.b = nearestIndex(root.Position.X), nearestIndex(root.Position.Z)
+				st.target = nodeWorld(st.a, st.b)
+				st.deadline = now + 12
+				hum:MoveTo(st.target)
+			end
+			local flat = Vector3.new(st.target.X - root.Position.X, 0, st.target.Z - root.Position.Z)
+			if flat.Magnitude < 3 or now > st.deadline then
+				local options = {}
+				for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+					local na, nb = st.a + d[1], st.b + d[2]
+					if na >= 1 and na <= NODE_COUNT and nb >= 1 and nb <= NODE_COUNT and not (na == prevA and nb == prevB) then
+						table.insert(options, { na, nb })
+					end
+				end
+				if #options == 0 then options = { { prevA or st.a, prevB or st.b } } end
+				local o = options[rng:NextInteger(1, #options)]
+				prevA, prevB = st.a, st.b
+				st.a, st.b = o[1], o[2]
+				st.target = nodeWorld(st.a, st.b)
+				st.deadline = now + 25
+			end
+			hum:MoveTo(st.target)
+		end
+		task.wait(0.4)
+	end
+end
+
+local function spawnCiv(pos, isTarget)
+	local torso = CLOTHES[rng:NextInteger(1, #CLOTHES)]
+	if isTarget then torso = Color3.fromRGB(200, 20, 20) end
+	local model, hum, root = makeNPC(isTarget and "Target" or "Civilian", torso, CLOTHES[rng:NextInteger(1, #CLOTHES)], CivFolder, pos)
+	if not model then return nil end
+	model:SetAttribute("NPCType", "Civilian")
+	local st = { walkSpeed = rng:NextNumber(6, 10) }
+	civStates[model] = st
+	hum.Died:Connect(function()
+		civStates[model] = nil
+		local k = killer(hum)
+		if k then
+			if model:GetAttribute("MissionTargetFor") ~= k.UserId then
+				Core.crime(k, "KillCivilian")
+			end
+			Core.dropCash(root.Position, rng:NextInteger(15, 80))
+		end
+		Core.Signals.Panic:Fire(root.Position, 50)
+		task.delay(8, function() if model.Parent then model:Destroy() end end)
+	end)
+	task.spawn(civBrain, model, hum, root, st)
+	return model, hum, root
+end
+
+task.spawn(function()
+	for _ = 1, C.MAX_PEDS do
+		local a, b = rng:NextInteger(1, NODE_COUNT), rng:NextInteger(1, NODE_COUNT)
+		spawnCiv(nodeWorld(a, b))
+		task.wait(0.1)
+	end
+	while true do
+		task.wait(4)
+		local alive = 0
+		for m in pairs(civStates) do
+			if m.Parent and not m:GetAttribute("MissionTargetFor") then alive = alive + 1 end
+		end
+		if alive < C.MAX_PEDS then
+			local pos = randomNodeNear(Vector3.zero, 0, 99999)
+			local ok = true
+			for _, plr in ipairs(Players:GetPlayers()) do
+				local r = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+				if r and (r.Position - pos).Magnitude < 50 then ok = false end
+			end
+			if ok then spawnCiv(pos) end
+		end
+	end
+end)
+
+--------------------------------------------------------------------------------
+-- Prompts helper
+--------------------------------------------------------------------------------
+local function prompt(part, action, object, hold, key)
+	local pp = Instance.new("ProximityPrompt")
+	pp.ActionText = action
+	pp.ObjectText = object or ""
+	pp.HoldDuration = hold or 0
+	pp.MaxActivationDistance = 10
+	pp.RequiresLineOfSight = false
+	pp.KeyboardKeyCode = key or Enum.KeyCode.E
+	pp.Parent = part
+	return pp
+end
+
+-- Gun shop -------------------------------------------------------------------------
+for _, counter in ipairs(CollectionService:GetTagged("GunShopItem")) do
+	local item = counter:GetAttribute("Item")
+	local price = item == "Armor" and C.ARMOR_PRICE or C.WEAPONS[item].price
+	local pp = prompt(counter, "Buy " .. item, "$" .. price)
+	pp.Triggered:Connect(function(plr)
+		local prof = profiles[plr]
+		if not prof then return end
+		if item == "Armor" then
+			if (plr:GetAttribute("Armor") or 0) >= 100 then Core.notify(plr, "Armor already full") return end
+			if Core.trySpend(plr, price) then plr:SetAttribute("Armor", 100) end
+			return
+		end
+		if prof.weapons[item] then
+			giveWeapon(plr, item)
+			Core.notify(plr, "You already own the " .. item)
+			return
+		end
+		if Core.trySpend(plr, price) then
+			prof.weapons[item] = true
+			giveWeapon(plr, item)
+			Core.notify(plr, item .. " purchased", "info")
+		end
+	end)
+end
+
+-- Store robberies ------------------------------------------------------------------
+for _, reg in ipairs(CollectionService:GetTagged("RobRegister")) do
+	local pp = prompt(reg, "Rob register", "24/7 Mart", 2.5)
+	pp.Triggered:Connect(function(plr)
+		if os.clock() < (reg:GetAttribute("Cooldown") or 0) then
+			Core.notify(plr, "Register is empty. Come back later.")
+			return
+		end
+		reg:SetAttribute("Cooldown", os.clock() + 120)
+		local take = rng:NextInteger(300, 800)
+		Core.addCash(plr, take)
+		Core.crime(plr, "Robbery")
+		Core.Signals.Panic:Fire(reg.Position, 60)
+	end)
+end
+
+-- Properties ----------------------------------------------------------------------
+for _, door in ipairs(CollectionService:GetTagged("SafehouseDoor")) do
+	local id = door:GetAttribute("PropertyId")
+	local price = door:GetAttribute("Price")
+	local income = door:GetAttribute("Income")
+	local pp = prompt(door, "Buy / Rest", "Villa $" .. price .. " (+$" .. income .. "/min)")
+	pp.Triggered:Connect(function(plr)
+		local prof = profiles[plr]
+		if not prof then return end
+		if prof.props[id] then
+			local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+			if hum then hum.Health = hum.MaxHealth end
+			saveData(plr)
+			Core.notify(plr, "Rested and saved", "info")
+		elseif Core.trySpend(plr, price) then
+			prof.props[id] = true
+			Core.notify(plr, "Property purchased! It earns $" .. income .. " every minute.", "info")
+			saveData(plr)
+		end
+	end)
+end
+
+task.spawn(function()
+	local incomes = {}
+	for _, door in ipairs(CollectionService:GetTagged("SafehouseDoor")) do
+		incomes[door:GetAttribute("PropertyId")] = door:GetAttribute("Income")
+	end
+	while true do
+		task.wait(60)
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local prof = profiles[plr]
+			if prof then
+				local sum = 0
+				for id in pairs(prof.props) do sum = sum + (incomes[id] or 0) end
+				if sum > 0 then
+					Core.addCash(plr, sum, true)
+					Core.notify(plr, "Property income +$" .. sum, "money")
+				end
+			end
+		end
+	end
+end)
+
+-- Spray & Go (lose your wanted level) -------------------------------------------
+local repaintCooldown = {}
+task.spawn(function()
+	local zones = CollectionService:GetTagged("RepaintZone")
+	while true do
+		task.wait(0.5)
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+			local seat = hum and hum.SeatPart
+			if seat and seat:IsA("VehicleSeat") then
+				local model = seat:FindFirstAncestorOfClass("Model")
+				for _, zone in ipairs(zones) do
+					local rel = zone.CFrame:PointToObjectSpace(seat.Position)
+					local inside = math.abs(rel.X) < zone.Size.X / 2 and math.abs(rel.Y) < zone.Size.Y / 2 + 4 and math.abs(rel.Z) < zone.Size.Z / 2
+					if inside and os.clock() > (repaintCooldown[plr] or 0) then
+						repaintCooldown[plr] = os.clock() + 6
+						local w = Core.getWanted(plr)
+						local copNear = false
+						for _, cop in ipairs(PoliceFolder:GetChildren()) do
+							local r = cop:FindFirstChild("HumanoidRootPart")
+							if r and (r.Position - seat.Position).Magnitude < 60 then copNear = true end
+						end
+						if w == 0 then
+							if Core.trySpend(plr, 100) then
+								if _G.CoralCoastRepaint then _G.CoralCoastRepaint(model) end
+								Core.notify(plr, "New paint job + repairs", "info")
+							end
+						elseif copNear then
+							Core.notify(plr, "Cops are watching. Lose them first!", "info")
+						elseif Core.trySpend(plr, C.REPAINT_PRICE) then
+							if _G.CoralCoastRepaint then _G.CoralCoastRepaint(model) end
+							Core.setWanted(plr, 0)
+							Core.notify(plr, "Fresh paint. Wanted level cleared!", "info")
+						end
+					end
+				end
+			end
+		end
+	end
+end)
+
+--------------------------------------------------------------------------------
+-- Jobs (missions)
+--------------------------------------------------------------------------------
+local missions = {} -- [plr] = { kind, endTime, pos, target, reward }
+
+local function sendMission(plr, m)
+	if not m then
+		Core.Remotes.Mission:FireClient(plr, { active = false })
+		return
+	end
+	Core.Remotes.Mission:FireClient(plr, {
+		active = true,
+		text = m.text,
+		pos = m.pos,
+		target = m.target,
+		endTime = m.endTime,
+	})
+end
+
+local function endMission(plr, success, msg)
+	local m = missions[plr]
+	if not m then return end
+	missions[plr] = nil
+	if m.target and m.target.Parent and m.target:FindFirstChildOfClass("Humanoid") and m.target.Humanoid.Health > 0 then
+		m.target:Destroy()
+	end
+	if success then
+		Core.addCash(plr, m.reward, true)
+		Core.notify(plr, "JOB COMPLETE  +$" .. m.reward, "big")
+	else
+		Core.notify(plr, msg or "Job failed", "big")
+	end
+	sendMission(plr, nil)
+end
+
+local function startMission(plr)
+	local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	if not root then return end
+	local roll = rng:NextInteger(1, 3)
+	local now = workspace:GetServerTimeNow()
+	local m
+	if roll == 1 then
+		local pos = randomNodeNear(root.Position, 400, 1100)
+		local dist = (pos - root.Position).Magnitude
+		m = {
+			kind = "delivery",
+			pos = pos,
+			reward = math.floor(250 + dist * 0.6),
+			endTime = now + math.floor(dist / 35 + 35),
+			text = "DELIVERY: Get the package to the yellow marker",
+		}
+	elseif roll == 2 then
+		local pos = randomNodeNear(root.Position, 300, 800)
+		local target = spawnCiv(pos, true)
+		if not target then return end
+		target:SetAttribute("MissionTargetFor", plr.UserId)
+		m = {
+			kind = "hit",
+			target = target,
+			reward = 900,
+			endTime = now + 240,
+			text = "TAKEDOWN: Find and take out the target in red",
+		}
+		local hum = target:FindFirstChildOfClass("Humanoid")
+		hum.Died:Connect(function()
+			if missions[plr] == m then
+				if killer(hum) == plr then
+					Core.crime(plr, "HitTarget")
+					endMission(plr, true)
+				else
+					endMission(plr, false, "Someone else got the target")
+				end
+			end
+		end)
+	else
+		Core.setWanted(plr, math.max(Core.getWanted(plr), 2))
+		m = {
+			kind = "escape",
+			reward = 1100,
+			endTime = now + 150,
+			text = "HEAT RUN: The cops are onto you. Lose your wanted level!",
+		}
+	end
+	missions[plr] = m
+	sendMission(plr, m)
+	Core.notify(plr, "Job started", "info")
+end
+
+for _, kiosk in ipairs(CollectionService:GetTagged("MissionGiver")) do
+	local pp = prompt(kiosk, "Take a job", "Job board")
+	pp.Triggered:Connect(function(plr)
+		if missions[plr] then
+			endMission(plr, false, "Job cancelled")
+			return
+		end
+		startMission(plr)
+	end)
+end
+
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		local now = workspace:GetServerTimeNow()
+		for plr, m in pairs(missions) do
+			local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+			if not plr.Parent then
+				missions[plr] = nil
+			elseif now > m.endTime then
+				endMission(plr, false, "Out of time")
+			elseif m.kind == "delivery" and root then
+				local flat = Vector3.new(m.pos.X - root.Position.X, 0, m.pos.Z - root.Position.Z)
+				if flat.Magnitude < 14 then endMission(plr, true) end
+			elseif m.kind == "escape" and Core.getWanted(plr) == 0 then
+				endMission(plr, true)
+			end
+		end
+	end
+end)
+
+Players.PlayerRemoving:Connect(function(plr)
+	local m = missions[plr]
+	if m and m.target then m.target:Destroy() end
+	missions[plr] = nil
+	bustProgress[plr] = nil
+end)
+
+print("[Coral Coast] Game manager ready")
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX0011"><Properties><string name="Name">Weapons</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- ServerScriptService.Weapons
+-- Server-authoritative hit detection for fists, pistol and SMG. Bullets can also damage vehicles.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local Players = game:GetService("Players")
+
+local C = require(ReplicatedStorage:WaitForChild("Config"))
+local Core = require(ServerStorage:WaitForChild("Core"))
+
+local lastFire = {} -- [plr][weapon] = time
+local rng = Random.new()
+
+local function findHumanoid(inst)
+	local model = inst:FindFirstAncestorOfClass("Model")
+	while model do
+		local hum = model:FindFirstChildOfClass("Humanoid")
+		if hum then return hum, model end
+		model = model:FindFirstAncestorOfClass("Model")
+	end
+	return nil
+end
+
+local params = RaycastParams.new()
+params.FilterType = Enum.RaycastFilterType.Exclude
+
+Core.Remotes.Fire.OnServerEvent:Connect(function(plr, weaponName, target)
+	if type(weaponName) ~= "string" or typeof(target) ~= "Vector3" then return end
+	local stats = C.WEAPONS[weaponName]
+	if not stats then return end
+	local char = plr.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local tool = char and char:FindFirstChild(weaponName)
+	if not hum or hum.Health <= 0 or not root or not tool or not tool:IsA("Tool") then return end
+
+	lastFire[plr] = lastFire[plr] or {}
+	local now = os.clock()
+	if now - (lastFire[plr][weaponName] or 0) < stats.cooldown * 0.8 then return end
+	lastFire[plr][weaponName] = now
+
+	if stats.melee then
+		local look = root.CFrame.LookVector
+		local center = root.Position + look * 3
+		local op = OverlapParams.new()
+		op.FilterType = Enum.RaycastFilterType.Exclude
+		op.FilterDescendantsInstances = { char }
+		local hitHums = {}
+		for _, part in ipairs(workspace:GetPartBoundsInRadius(center, 3.5, op)) do
+			local h, model = findHumanoid(part)
+			if h and h ~= hum and not hitHums[h] and h.Health > 0 then
+				hitHums[h] = true
+				Core.damage(h, stats.damage, plr)
+				local r = model:FindFirstChild("HumanoidRootPart")
+				if r then r.AssemblyLinearVelocity = look * 30 + Vector3.new(0, 12, 0) end
+				break
+			end
+		end
+		return
+	end
+
+	-- Guns
+	local handle = tool:FindFirstChild("Handle")
+	local muzzle = handle and handle:FindFirstChild("Muzzle")
+	local origin = (muzzle and muzzle.WorldPosition) or (root.Position + Vector3.new(0, 1.5, 0))
+	local head = char:FindFirstChild("Head")
+	local castFrom = head and head.Position or origin
+	local dir = (target - castFrom)
+	if dir.Magnitude < 0.1 then return end
+	dir = dir.Unit
+	local s = stats.spread or 0
+	dir = (dir + Vector3.new(rng:NextNumber(-s, s), rng:NextNumber(-s, s), rng:NextNumber(-s, s))).Unit
+
+	params.FilterDescendantsInstances = { char }
+	local result = workspace:Raycast(castFrom, dir * stats.range, params)
+	local hitPos = result and result.Position or (castFrom + dir * stats.range)
+	Core.tracer(origin, hitPos)
+	Core.crime(plr, "Gunfire")
+	Core.Signals.Panic:Fire(root.Position, 70)
+
+	if result then
+		local h = findHumanoid(result.Instance)
+		if h and h ~= hum then
+			local dmg = stats.damage
+			if result.Instance.Name == "Head" then dmg = dmg * 2 end
+			Core.damage(h, dmg, plr)
+		else
+			local model = result.Instance:FindFirstAncestorOfClass("Model")
+			if model and model:GetAttribute("VehicleHealth") then
+				model:SetAttribute("VehicleHealth", model:GetAttribute("VehicleHealth") - stats.damage * 0.5)
+			end
+		end
+	end
+end)
+
+Players.PlayerRemoving:Connect(function(plr)
+	lastFire[plr] = nil
+end)
+]]></ProtectedString></Properties></Item></Item>
+<Item class="StarterPlayer" referent="RBX0015"><Properties><string name="Name">StarterPlayer</string><token name="GameSettingsAvatar">0</token><bool name="LoadCharacterAppearance">true</bool><token name="DevTouchMovementMode">0</token><token name="DevTouchCameraMovementMode">0</token></Properties><Item class="StarterPlayerScripts" referent="RBX0014"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0013"><Properties><string name="Name">ClientMain</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- StarterPlayerScripts.ClientMain
+-- HUD (cash, wanted stars, health/armor, radar, speedometer), weapon input, sprint, job markers.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local CollectionService = game:GetService("CollectionService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+
+local C = require(ReplicatedStorage:WaitForChild("Config"))
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local player = Players.LocalPlayer
+local mouse = player:GetMouse()
+
+local TOUCH = UserInputService.TouchEnabled
+local camera = workspace.CurrentCamera
+local viewport = camera.ViewportSize
+-- shrink the HUD on small (phone) screens
+local U = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.55, 1)
+if TOUCH then U = math.min(U, 0.8) end
+
+--------------------------------------------------------------------------------
+-- GUI construction helpers
+--------------------------------------------------------------------------------
+local gui = Instance.new("ScreenGui")
+gui.Name = "CoralCoastHUD"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local function label(props, parent)
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Font = Enum.Font.GothamBlack
+	l.TextColor3 = Color3.new(1, 1, 1)
+	l.TextStrokeTransparency = 0.2
+	for k, v in pairs(props) do l[k] = v end
+	l.Parent = parent or gui
+	return l
+end
+
+local function frame(props, parent)
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	for k, v in pairs(props) do f[k] = v end
+	f.Parent = parent or gui
+	return f
+end
+
+local function corner(parent, r)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = r or UDim.new(0, 6)
+	c.Parent = parent
+	return c
+end
+
+-- Top right: cash + wanted stars + weapon
+local cashLabel = label({
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -20, 0, 50),
+	Size = UDim2.fromOffset(300, 40),
+	TextXAlignment = Enum.TextXAlignment.Right,
+	TextColor3 = Color3.fromRGB(110, 230, 120),
+	TextSize = 34,
+	Text = "$0",
+})
+
+local starFrame = frame({
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -20, 0, 92),
+	Size = UDim2.fromOffset(200, 34),
+	BackgroundTransparency = 1,
+})
+local starLayout = Instance.new("UIListLayout")
+starLayout.FillDirection = Enum.FillDirection.Horizontal
+starLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+starLayout.Padding = UDim.new(0, 2)
+starLayout.Parent = starFrame
+local stars = {}
+for i = 1, 5 do
+	stars[i] = label({
+		Size = UDim2.fromOffset(36, 34),
+		Text = "★",
+		TextSize = 32,
+		LayoutOrder = i,
+		TextColor3 = Color3.fromRGB(70, 70, 70),
+		TextTransparency = 0.5,
+	}, starFrame)
+end
+
+local weaponLabel = label({
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -20, 0, 128),
+	Size = UDim2.fromOffset(300, 24),
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Font = Enum.Font.GothamBold,
+	TextSize = 18,
+	Text = "",
+})
+
+-- Bottom left: radar + health/armor
+local RADAR = 190
+local radar = Instance.new("CanvasGroup")
+radar.Name = "Radar"
+radar.AnchorPoint = Vector2.new(0, 1)
+radar.Position = UDim2.new(0, 20, 1, -46)
+radar.Size = UDim2.fromOffset(RADAR, RADAR)
+radar.BackgroundColor3 = Color3.fromRGB(20, 25, 30)
+radar.BorderSizePixel = 0
+radar.Parent = gui
+corner(radar, UDim.new(0.5, 0))
+local radarStroke = Instance.new("UIStroke")
+radarStroke.Thickness = 3
+radarStroke.Color = Color3.fromRGB(15, 15, 15)
+radarStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+radarStroke.Parent = radar
+
+local S = 0.22 -- radar pixels per stud
+local mapW = (C.MAP_MAX_X - C.MAP_MIN_X) * S
+local mapH = (C.MAP_MAX_Z - C.MAP_MIN_Z) * S
+local map = frame({ Size = UDim2.fromOffset(mapW, mapH), BackgroundColor3 = Color3.fromRGB(70, 110, 60) }, radar)
+local function mapRect(x0, z0, x1, z1, color)
+	return frame({
+		Position = UDim2.fromOffset((x0 - C.MAP_MIN_X) * S, (z0 - C.MAP_MIN_Z) * S),
+		Size = UDim2.fromOffset(math.max(1, (x1 - x0) * S), math.max(1, (z1 - z0) * S)),
+		BackgroundColor3 = color,
+	}, map)
+end
+mapRect(C.BEACH_START, C.MAP_MIN_Z, C.WATER_START, C.MAP_MAX_Z, Color3.fromRGB(220, 200, 140))
+mapRect(C.WATER_START, C.MAP_MIN_Z, C.MAP_MAX_X, C.MAP_MAX_Z, Color3.fromRGB(50, 130, 170))
+mapRect(-C.HALF, -C.HALF, C.HALF, C.HALF, Color3.fromRGB(120, 120, 115))
+for i = 0, C.BLOCKS do
+	local rc = C.roadCenter(i)
+	mapRect(-C.HALF, rc - C.ROAD / 2, C.HALF, rc + C.ROAD / 2, Color3.fromRGB(35, 35, 40))
+	mapRect(rc - C.ROAD / 2, -C.HALF, rc + C.ROAD / 2, C.HALF, Color3.fromRGB(35, 35, 40))
+end
+
+-- static blips
+local BLIPS = {
+	HospitalSpawn = { "H", Color3.fromRGB(60, 200, 110) },
+	PoliceSpawn = { "P", Color3.fromRGB(80, 130, 255) },
+	GunShopItem = { "G", Color3.fromRGB(255, 130, 50) },
+	RobRegister = { "$", Color3.fromRGB(120, 255, 140) },
+	RepaintZone = { "S", Color3.fromRGB(120, 230, 255) },
+	SafehouseDoor = { "⌂", Color3.fromRGB(255, 220, 80) },
+	MissionGiver = { "J", Color3.fromRGB(255, 210, 40) },
+}
+local function addBlip(part, def)
+	local p = part.Position
+	label({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset((p.X - C.MAP_MIN_X) * S, (p.Z - C.MAP_MIN_Z) * S),
+		Size = UDim2.fromOffset(16, 16),
+		Text = def[1],
+		TextSize = 14,
+		TextColor3 = def[2],
+		ZIndex = 3,
+	}, map)
+end
+task.spawn(function()
+	while not workspace:GetAttribute("CityReady") do task.wait(0.5) end
+	task.wait(1)
+	local done = {}
+	for tagName, def in pairs(BLIPS) do
+		for _, part in ipairs(CollectionService:GetTagged(tagName)) do
+			-- only one blip per building
+			local key = tagName .. math.floor(part.Position.X / 60) .. "," .. math.floor(part.Position.Z / 60)
+			if part:IsA("BasePart") and not done[key] then
+				done[key] = true
+				addBlip(part, def)
+			end
+		end
+	end
+end)
+
+local arrow = label({
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(20, 20),
+	Text = "▲",
+	TextSize = 18,
+	TextColor3 = Color3.new(1, 1, 1),
+	ZIndex = 10,
+}, radar)
+
+local dotPool = {}
+local function getDot(i)
+	if not dotPool[i] then
+		dotPool[i] = frame({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Size = UDim2.fromOffset(7, 7),
+			ZIndex = 8,
+		}, radar)
+		corner(dotPool[i], UDim.new(1, 0))
+	end
+	return dotPool[i]
+end
+
+local healthBg = frame({
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 20, 1, -32),
+	Size = UDim2.fromOffset(RADAR, 8),
+	BackgroundColor3 = Color3.fromRGB(30, 30, 30),
+})
+local healthBar = frame({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(90, 200, 90) }, healthBg)
+local armorBg = frame({
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 20, 1, -20),
+	Size = UDim2.fromOffset(RADAR, 8),
+	BackgroundColor3 = Color3.fromRGB(30, 30, 30),
+})
+local armorBar = frame({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(80, 160, 255) }, armorBg)
+
+-- Bottom right: speedometer
+local speedLabel = label({
+	AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, -24, 1, -30),
+	Size = UDim2.fromOffset(220, 60),
+	TextXAlignment = Enum.TextXAlignment.Right,
+	TextSize = 44,
+	Visible = false,
+	Text = "0 MPH",
+})
+local carHealth = frame({
+	AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, -24, 1, -22),
+	Size = UDim2.fromOffset(160, 6),
+	BackgroundColor3 = Color3.fromRGB(30, 30, 30),
+	Visible = false,
+})
+local carHealthBar = frame({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 170, 60) }, carHealth)
+
+-- Job panel
+local jobLabel = label({
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 60),
+	Size = UDim2.fromOffset(620, 50),
+	Font = Enum.Font.GothamBold,
+	TextSize = 20,
+	TextWrapped = true,
+	TextColor3 = Color3.fromRGB(255, 225, 120),
+	Visible = false,
+})
+
+-- Notifications
+local toast = label({
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 120),
+	Size = UDim2.fromOffset(600, 36),
+	Font = Enum.Font.GothamBold,
+	TextSize = 22,
+	TextTransparency = 1,
+	TextStrokeTransparency = 1,
+})
+local big = label({
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.42),
+	Size = UDim2.fromOffset(900, 120),
+	TextSize = 84,
+	TextTransparency = 1,
+	TextStrokeTransparency = 1,
+	ZIndex = 20,
+})
+local grade = Instance.new("ColorCorrectionEffect")
+grade.Name = "HUDGrade"
+grade.Parent = Lighting
+
+local toastId = 0
+local function showToast(text, color)
+	toastId = toastId + 1
+	local my = toastId
+	toast.Text = text
+	toast.TextColor3 = color or Color3.new(1, 1, 1)
+	toast.TextTransparency = 0
+	toast.TextStrokeTransparency = 0.3
+	task.delay(2.5, function()
+		if my ~= toastId then return end
+		TweenService:Create(toast, TweenInfo.new(0.5), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	end)
+end
+
+local function showBig(text)
+	local color = Color3.fromRGB(255, 255, 255)
+	if text == "WRECKED" then color = Color3.fromRGB(220, 40, 40)
+	elseif text == "ARRESTED" then color = Color3.fromRGB(90, 150, 255)
+	elseif string.find(text, "COMPLETE") then color = Color3.fromRGB(255, 210, 60) end
+	big.Text = text
+	big.TextColor3 = color
+	big.TextTransparency = 0
+	big.TextStrokeTransparency = 0
+	if text == "WRECKED" or text == "ARRESTED" then
+		grade.Saturation = -1
+		grade.Contrast = 0.2
+	end
+	task.delay(3.5, function()
+		TweenService:Create(big, TweenInfo.new(0.8), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		TweenService:Create(grade, TweenInfo.new(0.8), { Saturation = 0, Contrast = 0 }):Play()
+	end)
+end
+
+Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(text, kind)
+	if kind == "big" then
+		showBig(text)
+	elseif kind == "money" then
+		showToast(text, Color3.fromRGB(120, 255, 140))
+	else
+		showToast(text)
+	end
+end)
+
+-- Title card
+task.spawn(function()
+	local title = label({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.35),
+		Size = UDim2.fromOffset(900, 110),
+		Text = string.upper(C.GAME_NAME),
+		TextSize = 96,
+		TextColor3 = Color3.fromRGB(255, 140, 190),
+		ZIndex = 30,
+	})
+	local sub = label({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.35),
+		Size = UDim2.fromOffset(900, 40),
+		Text = TOUCH and "Find a JOB kiosk (J on the map)  •  Tap DRIVE near a car  •  FIRE to shoot" or "Find a JOB kiosk (J on the map)  •  F to drive  •  Shift to sprint",
+		Font = Enum.Font.GothamBold,
+		TextSize = 20,
+		ZIndex = 30,
+	})
+	sub.Position = UDim2.new(0.5, 0, 0.35, 70)
+	task.wait(5)
+	for _, l in ipairs({ title, sub }) do
+		TweenService:Create(l, TweenInfo.new(1), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	end
+	task.wait(1.2)
+	title:Destroy()
+	sub:Destroy()
+end)
+
+--------------------------------------------------------------------------------
+-- Cash & wanted bindings
+--------------------------------------------------------------------------------
+local function formatCash(n)
+	local s = tostring(math.floor(n))
+	local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	if out:sub(1, 1) == "," then out = out:sub(2) end
+	return "$" .. out
+end
+
+task.spawn(function()
+	local ls = player:WaitForChild("leaderstats")
+	local cash = ls:WaitForChild("Cash")
+	cashLabel.Text = formatCash(cash.Value)
+	cash.Changed:Connect(function(v) cashLabel.Text = formatCash(v) end)
+end)
+
+local lastWanted = 0
+local function updateStars()
+	local w = player:GetAttribute("Wanted") or 0
+	for i = 1, 5 do
+		local on = i <= w
+		stars[i].TextColor3 = on and Color3.fromRGB(255, 215, 60) or Color3.fromRGB(70, 70, 70)
+		stars[i].TextTransparency = on and 0 or 0.5
+	end
+	if w > lastWanted then
+		showToast("WANTED LEVEL " .. string.rep("★", w), Color3.fromRGB(255, 215, 60))
+	end
+	lastWanted = w
+end
+player:GetAttributeChangedSignal("Wanted"):Connect(updateStars)
+updateStars()
+
+--------------------------------------------------------------------------------
+-- Weapons input
+--------------------------------------------------------------------------------
+local equipped = nil
+local firing = false
+local lastShot = 0
+local FireRemote = Remotes:WaitForChild("Fire")
+local aimPoint
+
+-- On touch screens there is no mouse to aim with, so lock onto the best target in front of the camera.
+local function usingTouch()
+	return TOUCH and UserInputService:GetLastInputType() == Enum.UserInputType.Touch
+end
+
+aimPoint = function(stats)
+	if not usingTouch() then return mouse.Hit.Position end
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local camCF = camera.CFrame
+	if not root then return camCF.Position + camCF.LookVector * 200 end
+	local look = Vector3.new(camCF.LookVector.X, 0, camCF.LookVector.Z)
+	look = look.Magnitude > 0.01 and look.Unit or root.CFrame.LookVector
+	local range = math.min(stats.range or 100, 160)
+	local best, bestScore = nil, math.huge
+	local function consider(model)
+		if model == char then return end
+		local hum = model:FindFirstChildOfClass("Humanoid")
+		local part = model:FindFirstChild("Torso") or model:FindFirstChild("HumanoidRootPart")
+		if not hum or hum.Health <= 0 or not part then return end
+		local to = part.Position - root.Position
+		local dist = to.Magnitude
+		if dist > range or dist < 0.5 then return end
+		local dot = Vector3.new(to.X, 0, to.Z).Unit:Dot(look)
+		if dot < 0.75 then return end -- roughly a 40 degree cone
+		local score = dist * (2 - dot)
+		if model.Parent and model.Parent.Name == "Police" then score = score * 0.7 end
+		if score < bestScore then best, bestScore = part, score end
+	end
+	local npcs = workspace:FindFirstChild("NPCs")
+	if npcs then
+		for _, folder in ipairs(npcs:GetChildren()) do
+			for _, m in ipairs(folder:GetChildren()) do consider(m) end
+		end
+	end
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= player and plr.Character then consider(plr.Character) end
+	end
+	if best then return best.Position end
+	return root.Position + look * range + Vector3.new(0, 1.5, 0)
+end
+
+local function tryFire()
+	if not equipped then return end
+	local stats = C.WEAPONS[equipped.Name]
+	if not stats then return end
+	local now = os.clock()
+	if now - lastShot < stats.cooldown then return end
+	lastShot = now
+	FireRemote:FireServer(equipped.Name, aimPoint(stats))
+end
+
+local function hookCharacter(char)
+	grade.Saturation = 0
+	grade.Contrast = 0
+	char.ChildAdded:Connect(function(child)
+		if child:IsA("Tool") then
+			equipped = child
+			weaponLabel.Text = string.upper(child.Name)
+			child.Activated:Connect(function()
+				firing = true
+				tryFire()
+			end)
+			child.Deactivated:Connect(function() firing = false end)
+		end
+	end)
+	char.ChildRemoved:Connect(function(child)
+		if child == equipped then
+			equipped = nil
+			firing = false
+			weaponLabel.Text = ""
+		end
+	end)
+	local hum = char:WaitForChild("Humanoid")
+	hum.Died:Connect(function()
+		firing = false
+	end)
+end
+player.CharacterAdded:Connect(hookCharacter)
+if player.Character then hookCharacter(player.Character) end
+
+--------------------------------------------------------------------------------
+-- Sprint (Shift on keyboard, RUN button on touch)
+--------------------------------------------------------------------------------
+local sprinting = false
+local function setSprint(on)
+	sprinting = on
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if hum then hum.WalkSpeed = on and C.PLAYER_SPRINT or C.PLAYER_WALK end
+end
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then return end
+	if input.KeyCode == Enum.KeyCode.LeftShift then setSprint(true) end
+end)
+UserInputService.InputEnded:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.LeftShift then setSprint(false) end
+end)
+-- Touch controls (phones / tablets)
+local touchThrottle, touchSteer = 0, 0
+local touchButtons = {}
+local function touchButton(text, anchor, pos, size, color)
+	local btn = Instance.new("TextButton")
+	btn.AnchorPoint = anchor
+	btn.Position = pos
+	btn.Size = UDim2.fromOffset(size, size)
+	btn.Text = text
+	btn.Font = Enum.Font.GothamBlack
+	btn.TextSize = math.floor(size * 0.24)
+	btn.TextColor3 = Color3.new(1, 1, 1)
+	btn.BackgroundColor3 = color or Color3.fromRGB(30, 30, 30)
+	btn.BackgroundTransparency = 0.35
+	btn.AutoButtonColor = true
+	btn.Visible = false
+	btn.Parent = gui
+	corner(btn, UDim.new(1, 0))
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.new(1, 1, 1)
+	stroke.Transparency = 0.6
+	stroke.Thickness = 2
+	stroke.Parent = btn
+	table.insert(touchButtons, btn)
+	return btn
+end
+-- "hold" behaviour that works with multi-touch
+local function holdable(btn, onDown, onUp)
+	btn.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			onDown()
+			local conn
+			conn = input:GetPropertyChangedSignal("UserInputState"):Connect(function()
+				if input.UserInputState == Enum.UserInputState.End or input.UserInputState == Enum.UserInputState.Cancel then
+					conn:Disconnect()
+					onUp()
+				end
+			end)
+		end
+	end)
+end
+
+local fireBtn, runBtn, gasBtn, brakeBtn, leftBtn, rightBtn, exitBtn
+if TOUCH then
+	local B = math.floor(84 * math.max(U, 0.75))
+	local R = UDim2.new
+	fireBtn = touchButton("FIRE", Vector2.new(1, 1), R(1, -20, 1, -120), B, Color3.fromRGB(170, 30, 40))
+	runBtn = touchButton("RUN", Vector2.new(1, 1), R(1, -110, 1, -24), math.floor(B * 0.8))
+	gasBtn = touchButton("GAS", Vector2.new(1, 1), R(1, -110, 1, -24), B, Color3.fromRGB(40, 140, 60))
+	brakeBtn = touchButton("BRAKE", Vector2.new(1, 1), R(1, -120 - B, 1, -24), B, Color3.fromRGB(150, 50, 40))
+	exitBtn = touchButton("EXIT", Vector2.new(1, 1), R(1, -20, 1, -130), math.floor(B * 0.75))
+	leftBtn = touchButton("◀", Vector2.new(0, 1), R(0, 24, 1, -24), B)
+	rightBtn = touchButton("▶", Vector2.new(0, 1), R(0, 34 + B, 1, -24), B)
+	holdable(fireBtn, function()
+		firing = true
+		tryFire()
+	end, function() firing = false end)
+	runBtn.Activated:Connect(function()
+		setSprint(not sprinting)
+		runBtn.BackgroundColor3 = sprinting and Color3.fromRGB(40, 110, 200) or Color3.fromRGB(30, 30, 30)
+	end)
+	holdable(gasBtn, function() touchThrottle = 1 end, function() if touchThrottle == 1 then touchThrottle = 0 end end)
+	holdable(brakeBtn, function() touchThrottle = -1 end, function() if touchThrottle == -1 then touchThrottle = 0 end end)
+	holdable(leftBtn, function() touchSteer = -1 end, function() if touchSteer == -1 then touchSteer = 0 end end)
+	holdable(rightBtn, function() touchSteer = 1 end, function() if touchSteer == 1 then touchSteer = 0 end end)
+	exitBtn.Activated:Connect(function()
+		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if hum then hum.Jump = true end
+	end)
+end
+
+local function updateTouchButtons(hum)
+	if not TOUCH then return end
+	local seat = hum and hum.Health > 0 and hum.SeatPart
+	local driving = seat and seat:IsA("VehicleSeat") and seat.Name == "DriveSeat"
+	local alive = hum and hum.Health > 0
+	gasBtn.Visible = driving and true or false
+	brakeBtn.Visible = gasBtn.Visible
+	leftBtn.Visible = gasBtn.Visible
+	rightBtn.Visible = gasBtn.Visible
+	exitBtn.Visible = (seat ~= nil and seat ~= false) and alive or false
+	runBtn.Visible = alive and not seat or false
+	fireBtn.Visible = (alive and not seat and equipped ~= nil) or false
+	if not driving then touchThrottle, touchSteer = 0, 0 end
+end
+
+--------------------------------------------------------------------------------
+-- Jobs
+--------------------------------------------------------------------------------
+local mission = nil
+local markerParts = {}
+local highlight = nil
+
+local function clearMarkers()
+	for _, p in ipairs(markerParts) do p:Destroy() end
+	markerParts = {}
+	if highlight then highlight:Destroy() highlight = nil end
+end
+
+Remotes:WaitForChild("Mission").OnClientEvent:Connect(function(data)
+	clearMarkers()
+	if not data or not data.active then
+		mission = nil
+		jobLabel.Visible = false
+		return
+	end
+	mission = data
+	jobLabel.Visible = true
+	if data.pos then
+		local pillar = Instance.new("Part")
+		pillar.Anchored = true
+		pillar.CanCollide = false
+		pillar.CanQuery = false
+		pillar.Material = Enum.Material.Neon
+		pillar.Color = Color3.fromRGB(255, 210, 40)
+		pillar.Transparency = 0.5
+		pillar.Size = Vector3.new(6, 400, 6)
+		pillar.CFrame = CFrame.new(data.pos + Vector3.new(0, 200, 0))
+		pillar.Parent = workspace
+		local ring = Instance.new("Part")
+		ring.Anchored = true
+		ring.CanCollide = false
+		ring.CanQuery = false
+		ring.Shape = Enum.PartType.Cylinder
+		ring.Material = Enum.Material.Neon
+		ring.Color = Color3.fromRGB(255, 210, 40)
+		ring.Transparency = 0.3
+		ring.Size = Vector3.new(0.4, 24, 24)
+		ring.CFrame = CFrame.new(data.pos.X, C.WALK_TOP + 0.3, data.pos.Z) * CFrame.Angles(0, 0, math.rad(90))
+		ring.Parent = workspace
+		table.insert(markerParts, pillar)
+		table.insert(markerParts, ring)
+	end
+	if data.target then
+		highlight = Instance.new("Highlight")
+		highlight.FillColor = Color3.fromRGB(255, 40, 40)
+		highlight.OutlineColor = Color3.new(1, 1, 1)
+		highlight.Adornee = data.target
+		highlight.Parent = workspace
+	end
+end)
+
+--------------------------------------------------------------------------------
+-- Vehicle driving (runs on the driver's client, which owns the vehicle's physics)
+--------------------------------------------------------------------------------
+local driveParams = RaycastParams.new()
+driveParams.FilterType = Enum.RaycastFilterType.Exclude
+local driveSpeed = 0
+local driveModel = nil
+
+local function drive(seat, dt)
+	local model = seat:FindFirstAncestorOfClass("Model")
+	local chassis = model and model.PrimaryPart
+	if not chassis or (model:GetAttribute("VehicleHealth") or 0) <= 0 then return end
+	if model ~= driveModel then
+		driveModel = model
+		driveSpeed = 0
+	end
+	local kind = model:GetAttribute("Kind") or "car"
+	local spec = C.VEHICLES[kind]
+	local throttle, steer = seat.ThrottleFloat, seat.SteerFloat
+	if touchThrottle ~= 0 then throttle = touchThrottle end
+	if touchSteer ~= 0 then steer = touchSteer end
+
+	local filter = { model }
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr.Character then table.insert(filter, plr.Character) end
+	end
+	local npcs = workspace:FindFirstChild("NPCs")
+	if npcs then table.insert(filter, npcs) end
+	driveParams.FilterDescendantsInstances = filter
+	driveParams.IgnoreWater = (kind == "car")
+	local hit = workspace:Raycast(chassis.Position, Vector3.new(0, -(spec.hover + 3), 0), driveParams)
+
+	local maxSpeed = spec.maxSpeed
+	if kind == "boat" and (not hit or hit.Material ~= Enum.Material.Water) then maxSpeed = 6 end
+	if kind == "car" and chassis.Position.Y < -1.5 then maxSpeed = 0 end -- flooded engine
+
+	local look = chassis.CFrame.LookVector
+	look = Vector3.new(look.X, 0, look.Z)
+	if look.Magnitude < 0.1 then look = Vector3.new(0, 0, -1) end
+	look = look.Unit
+
+	-- crashed into something? lose speed
+	local actual = chassis.AssemblyLinearVelocity:Dot(look)
+	if math.abs(driveSpeed) > 15 and math.abs(actual) < math.abs(driveSpeed) * 0.4 then
+		driveSpeed = actual
+	end
+
+	local target = 0
+	if throttle > 0 then
+		target = maxSpeed * throttle
+	elseif throttle < 0 and maxSpeed > 0 then
+		target = -spec.reverse
+	end
+	local rate = (target == 0) and spec.accel * 0.6 or spec.accel
+	if (driveSpeed > 1 and throttle < 0) or (driveSpeed < -1 and throttle > 0) then rate = spec.brake end
+	if driveSpeed < target then
+		driveSpeed = math.min(target, driveSpeed + rate * dt)
+	else
+		driveSpeed = math.max(target, driveSpeed - rate * dt)
+	end
+
+	local vy
+	if hit then
+		vy = math.clamp((hit.Position.Y + spec.hover - chassis.Position.Y) * 12, -60, 40)
+	else
+		vy = chassis.AssemblyLinearVelocity.Y
+	end
+	local cur = chassis.AssemblyLinearVelocity
+	local alpha = hit and math.min(1, dt * 12 + 0.5) or math.min(1, dt * 2)
+	local newH = Vector3.new(cur.X, 0, cur.Z):Lerp(look * driveSpeed, alpha)
+	chassis.AssemblyLinearVelocity = Vector3.new(newH.X, vy, newH.Z)
+	local steerFactor = math.clamp(driveSpeed / 25, -1, 1)
+	chassis.AssemblyAngularVelocity = Vector3.new(0, -steer * spec.turn * steerFactor, 0)
+end
+
+RunService.Heartbeat:Connect(function(dt)
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local seat = hum and hum.SeatPart
+	if seat and seat:IsA("VehicleSeat") and seat.Name == "DriveSeat" then
+		drive(seat, math.min(dt, 0.1))
+	else
+		driveModel = nil
+	end
+end)
+
+--------------------------------------------------------------------------------
+-- Per-frame HUD update
+--------------------------------------------------------------------------------
+RunService.RenderStepped:Connect(function()
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+
+	if firing and equipped then
+		local stats = C.WEAPONS[equipped.Name]
+		if stats and stats.auto then tryFire() end
+	end
+
+	updateTouchButtons(hum)
+	if hum then
+		healthBar.Size = UDim2.fromScale(math.clamp(hum.Health / hum.MaxHealth, 0, 1), 1)
+		local armor = player:GetAttribute("Armor") or 0
+		armorBar.Size = UDim2.fromScale(math.clamp(armor / 100, 0, 1), 1)
+	end
+
+	-- vehicle HUD
+	local seat = hum and hum.SeatPart
+	if seat and seat:IsA("VehicleSeat") then
+		speedLabel.Visible = true
+		carHealth.Visible = true
+		local v = seat.AssemblyLinearVelocity
+		speedLabel.Text = math.floor(Vector3.new(v.X, 0, v.Z).Magnitude * 0.9) .. " MPH"
+		local model = seat:FindFirstAncestorOfClass("Model")
+		local vh = model and model:GetAttribute("VehicleHealth") or 100
+		carHealthBar.Size = UDim2.fromScale(math.clamp(vh / 100, 0, 1), 1)
+	else
+		speedLabel.Visible = false
+		carHealth.Visible = false
+	end
+
+	-- radar
+	if root then
+		local p = root.Position
+		map.Position = UDim2.fromOffset(RADAR / 2 - (p.X - C.MAP_MIN_X) * S, RADAR / 2 - (p.Z - C.MAP_MIN_Z) * S)
+		local look = root.CFrame.LookVector
+		arrow.Rotation = math.deg(math.atan2(look.X, -look.Z))
+
+		local n = 0
+		local police = workspace:FindFirstChild("NPCs") and workspace.NPCs:FindFirstChild("Police")
+		local flash = (math.floor(os.clock() * 4) % 2 == 0)
+		if police then
+			for _, cop in ipairs(police:GetChildren()) do
+				local r = cop:FindFirstChild("HumanoidRootPart")
+				if r then
+					local rel = (r.Position - p) * S
+					if Vector2.new(rel.X, rel.Z).Magnitude < RADAR / 2 - 6 then
+						n = n + 1
+						local d = getDot(n)
+						d.Visible = true
+						d.BackgroundColor3 = flash and Color3.fromRGB(255, 50, 50) or Color3.fromRGB(60, 120, 255)
+						d.Position = UDim2.fromOffset(RADAR / 2 + rel.X, RADAR / 2 + rel.Z)
+					end
+				end
+			end
+		end
+		-- job target dot (clamped to radar edge)
+		if mission then
+			local tpos = mission.pos
+			if mission.target and mission.target.Parent and mission.target:FindFirstChild("HumanoidRootPart") then
+				tpos = mission.target.HumanoidRootPart.Position
+			end
+			if tpos then
+				local rel = Vector2.new(tpos.X - p.X, tpos.Z - p.Z) * S
+				if rel.Magnitude > RADAR / 2 - 8 then rel = rel.Unit * (RADAR / 2 - 8) end
+				n = n + 1
+				local d = getDot(n)
+				d.Visible = true
+				d.BackgroundColor3 = Color3.fromRGB(255, 210, 40)
+				d.Position = UDim2.fromOffset(RADAR / 2 + rel.X, RADAR / 2 + rel.Y)
+				local meters = math.floor((Vector3.new(tpos.X, 0, tpos.Z) - Vector3.new(p.X, 0, p.Z)).Magnitude)
+				local left = math.max(0, math.floor(mission.endTime - workspace:GetServerTimeNow()))
+				jobLabel.Text = string.format("%s\n%d studs  •  %d:%02d left", mission.text, meters, math.floor(left / 60), left % 60)
+			else
+				local left = math.max(0, math.floor(mission.endTime - workspace:GetServerTimeNow()))
+				jobLabel.Text = string.format("%s\n%d:%02d left", mission.text, math.floor(left / 60), left % 60)
+			end
+		end
+		for i = n + 1, #dotPool do dotPool[i].Visible = false end
+	end
+end)
+
+--------------------------------------------------------------------------------
+-- Layout for small screens: scale HUD pieces, move the radar off the thumbstick area
+--------------------------------------------------------------------------------
+local skip = {}
+for _, b in ipairs(touchButtons) do skip[b] = true end
+for _, child in ipairs(gui:GetChildren()) do
+	if child:IsA("GuiObject") and not skip[child] then
+		local sc = Instance.new("UIScale")
+		sc.Scale = U
+		sc.Parent = child
+		local p = child.Position
+		child.Position = UDim2.new(p.X.Scale, p.X.Offset * U, p.Y.Scale, p.Y.Offset * U)
+	end
+end
+if TOUCH then
+	-- thumbstick lives bottom-left on phones, so put the radar top-left under the Roblox menu buttons
+	local top = 64
+	radar.AnchorPoint = Vector2.new(0, 0)
+	radar.Position = UDim2.fromOffset(12, top)
+	healthBg.AnchorPoint = Vector2.new(0, 0)
+	healthBg.Position = UDim2.fromOffset(12, top + RADAR * U + 6)
+	armorBg.AnchorPoint = Vector2.new(0, 0)
+	armorBg.Position = UDim2.fromOffset(12, top + RADAR * U + 6 + 12 * U)
+	-- speedometer goes right-middle, clear of the pedals
+	speedLabel.AnchorPoint = Vector2.new(1, 0.5)
+	speedLabel.Position = UDim2.new(1, -20, 0.5, 0)
+	carHealth.AnchorPoint = Vector2.new(1, 0.5)
+	carHealth.Position = UDim2.new(1, -20, 0.5, 34 * U)
+end
+]]></ProtectedString></Properties></Item></Item></Item>
+<Item class="StarterPack" referent="RBX0016"><Properties><string name="Name">StarterPack</string></Properties></Item>
+<Item class="StarterGui" referent="RBX0017"><Properties><string name="Name">StarterGui</string></Properties></Item>
+<Item class="Players" referent="RBX0018"><Properties><string name="Name">Players</string></Properties></Item>
+</roblox>
