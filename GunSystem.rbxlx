@@ -1,0 +1,2418 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX1002"><Properties><string name="Name">Workspace</string></Properties><Item class="Part" referent="RBX1000"><Properties><string name="Name">Baseplate</string><Vector3 name="size"><X>512</X><Y>20</Y><Z>512</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>-10</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><bool name="Anchored">true</bool><Color3uint8 name="Color3uint8">6842472</Color3uint8></Properties></Item><Item class="SpawnLocation" referent="RBX1001"><Properties><string name="Name">SpawnLocation</string><Vector3 name="size"><X>8</X><Y>1</Y><Z>8</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><bool name="Anchored">true</bool><bool name="Neutral">true</bool></Properties></Item></Item><Item class="Lighting" referent="RBX1003"><Properties><string name="Name">Lighting</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX1004"><Properties><string name="Name">ReplicatedStorage</string></Properties></Item><Item class="ServerScriptService" referent="RBX1005"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX12"><Properties><string name="Name">GunSystem</string></Properties><Item class="Script" referent="RBX11"><Properties><string name="Name">GunServer</string><ProtectedString name="Source"><![CDATA[--[[
+	GunServer  -  put the whole "GunSystem" folder in ServerScriptService. That's the only install step.
+
+	On start this script:
+	  * moves Shared  -> ReplicatedStorage.GunSystem   (configs, FX, models, remotes)
+	  * moves GunClient -> StarterPlayer.StarterPlayerScripts
+	  * validates every shot, applies damage, tracks ammo, replicates effects to other players
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterPlayer = game:GetService("StarterPlayer")
+local Debris = game:GetService("Debris")
+
+----------------------------------------------------------------------
+-- bootstrap
+----------------------------------------------------------------------
+local root = script.Parent
+local Shared = root:WaitForChild("Shared")
+local clientScript = root:WaitForChild("GunClient")
+
+local remotes = Instance.new("Folder")
+remotes.Name = "Remotes"
+remotes.Parent = Shared
+
+local function makeRemote(name)
+	local r = Instance.new("RemoteEvent")
+	r.Name = name
+	r.Parent = remotes
+	return r
+end
+
+local FireRemote = makeRemote("Fire")
+local ReloadRemote = makeRemote("Reload")
+local ReplicateRemote = makeRemote("Replicate")
+local HitRemote = makeRemote("HitConfirm")
+
+Shared.Name = "GunSystem"
+Shared.Parent = ReplicatedStorage
+
+clientScript.Parent = StarterPlayer:WaitForChild("StarterPlayerScripts")
+for _, plr in ipairs(Players:GetPlayers()) do
+	-- players who joined before this script ran
+	local gui = plr:FindFirstChildOfClass("PlayerGui")
+	if gui then
+		clientScript:Clone().Parent = gui
+	end
+end
+
+local Configs = require(Shared.GunConfigs)
+local Settings = require(Shared.Settings)
+local Ballistics = require(Shared.Ballistics)
+local ModelBuilder = require(Shared.ModelBuilder)
+
+----------------------------------------------------------------------
+-- tool state
+----------------------------------------------------------------------
+local state = setmetatable({}, { __mode = "k" })
+
+local function attachWorldModel(tool, cfg)
+	local char = tool.Parent
+	if not (char and char:IsA("Model")) then
+		return
+	end
+	local old = char:FindFirstChild("GunWorldModel")
+	if old then
+		old:Destroy()
+	end
+	local hand = char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm")
+	if not hand then
+		return
+	end
+
+	local model = ModelBuilder.Get(cfg, true)
+	local grip = hand:FindFirstChild("RightGripAttachment")
+	local handCF = grip and grip.WorldCFrame or hand.CFrame
+	model.Parent = char
+	model:PivotTo(handCF * cfg.WorldOffset)
+
+	local primary = model.PrimaryPart
+	if not primary then
+		model:Destroy()
+		return
+	end
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") and d ~= primary then
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = primary
+			w.Part1 = d
+			w.Parent = primary
+		end
+	end
+	local hw = Instance.new("WeldConstraint")
+	hw.Part0 = hand
+	hw.Part1 = primary
+	hw.Parent = primary
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.Anchored = false
+		end
+	end
+end
+
+local function cancelReload(tool)
+	local st = state[tool]
+	if st then
+		st.reloadToken = st.reloadToken + 1
+	end
+	tool:SetAttribute("Reloading", false)
+end
+
+local function setupTool(tool)
+	if not tool:IsA("Tool") then
+		return
+	end
+	local id = tool:GetAttribute("GunId")
+	if not id or tool:GetAttribute("GunInit") then
+		return
+	end
+	local cfg = Configs[id]
+	if not cfg then
+		warn("[GunSystem] Tool '" .. tool.Name .. "' has unknown GunId '" .. tostring(id) .. "'")
+		return
+	end
+	tool:SetAttribute("GunInit", true)
+	tool.CanBeDropped = false
+	tool.ToolTip = cfg.DisplayName
+
+	-- invisible handle: makes Roblox raise the arm into the "holding a tool" pose
+	if not tool:FindFirstChild("Handle") then
+		local h = Instance.new("Part")
+		h.Name = "Handle"
+		h.Size = Vector3.new(0.2, 0.2, 0.2)
+		h.Transparency = 1
+		h.CanCollide = false
+		h.CanQuery = false
+		h.CanTouch = false
+		h.Massless = true
+		h.Parent = tool
+	end
+
+	if tool:GetAttribute("Ammo") == nil then
+		tool:SetAttribute("Ammo", cfg.MagSize)
+	end
+	if tool:GetAttribute("Clips") == nil then
+		tool:SetAttribute("Clips", cfg.Clips)
+	end
+	tool:SetAttribute("Reloading", false)
+
+	state[tool] = { allowance = 1, last = os.clock(), reloadToken = 0 }
+
+	tool.Equipped:Connect(function()
+		state[tool].char = tool.Parent
+		attachWorldModel(tool, cfg)
+	end)
+	tool.Unequipped:Connect(function()
+		cancelReload(tool)
+		local char = state[tool] and state[tool].char
+		if char then
+			local m = char:FindFirstChild("GunWorldModel")
+			if m then
+				m:Destroy()
+			end
+		end
+	end)
+end
+
+local function hookContainer(container)
+	for _, c in ipairs(container:GetChildren()) do
+		setupTool(c)
+	end
+	container.ChildAdded:Connect(setupTool)
+end
+
+local function giveGuns(player)
+	local bp = player:WaitForChild("Backpack")
+	for _, id in ipairs(Settings.GiveOnSpawn) do
+		local cfg = Configs[id]
+		if cfg then
+			local t = Instance.new("Tool")
+			t.Name = cfg.DisplayName
+			t:SetAttribute("GunId", id)
+			t.Parent = bp
+		else
+			warn("[GunSystem] Settings.GiveOnSpawn has unknown gun '" .. tostring(id) .. "'")
+		end
+	end
+end
+
+local function onPlayer(player)
+	player.CharacterAdded:Connect(function(char)
+		char:WaitForChild("Humanoid")
+		local bp = player:WaitForChild("Backpack")
+		hookContainer(bp)
+		hookContainer(char)
+		giveGuns(player)
+	end)
+	if player.Character then
+		task.spawn(function()
+			local char = player.Character
+			local bp = player:WaitForChild("Backpack")
+			hookContainer(bp)
+			hookContainer(char)
+			giveGuns(player)
+		end)
+	end
+end
+
+Players.PlayerAdded:Connect(onPlayer)
+for _, p in ipairs(Players:GetPlayers()) do
+	onPlayer(p)
+end
+
+----------------------------------------------------------------------
+-- validation helpers
+----------------------------------------------------------------------
+local function validVector(v)
+	return typeof(v) == "Vector3" and v == v and math.abs(v.X) < 1e6 and math.abs(v.Y) < 1e6 and math.abs(v.Z) < 1e6
+end
+
+local function getEquipped(player, tool)
+	if typeof(tool) ~= "Instance" or not tool:IsA("Tool") then
+		return nil
+	end
+	local char = player.Character
+	if not char or tool.Parent ~= char then
+		return nil
+	end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.Health <= 0 then
+		return nil
+	end
+	local cfg = Configs[tool:GetAttribute("GunId")]
+	local st = state[tool]
+	if not cfg or not st then
+		return nil
+	end
+	return cfg, st, char
+end
+
+local function canDamage(shooter, targetModel)
+	local target = Players:GetPlayerFromCharacter(targetModel)
+	if target == shooter then
+		return false
+	end
+	if target and not Settings.FriendlyFire and shooter.Team ~= nil and target.Team == shooter.Team then
+		return false
+	end
+	return true
+end
+
+----------------------------------------------------------------------
+-- FIRE
+----------------------------------------------------------------------
+FireRemote.OnServerEvent:Connect(function(player, tool, origin, aimDir, seed, spread)
+	local cfg, st, char = getEquipped(player, tool)
+	if not cfg then
+		return
+	end
+	if not (validVector(origin) and validVector(aimDir) and type(seed) == "number" and type(spread) == "number") then
+		return
+	end
+	if aimDir.Magnitude < 0.5 or seed ~= seed or spread ~= spread then
+		return
+	end
+	local head = char:FindFirstChild("Head")
+	if not head or (origin - head.Position).Magnitude > 20 then
+		return
+	end
+	if tool:GetAttribute("Reloading") then
+		return
+	end
+	local ammo = tool:GetAttribute("Ammo")
+	if type(ammo) ~= "number" or ammo <= 0 then
+		return
+	end
+
+	-- fire-rate limiter (token bucket so network jitter doesn't drop legit shots)
+	local now = os.clock()
+	local interval = 60 / cfg.RPM
+	st.allowance = math.min(st.allowance + (now - st.last) / interval, 2)
+	st.last = now
+	if st.allowance < 1 then
+		return
+	end
+	st.allowance = st.allowance - 1
+
+	tool:SetAttribute("Ammo", ammo - 1)
+
+	aimDir = aimDir.Unit
+	spread = math.clamp(spread, 0, cfg.Spread.Max)
+	seed = math.floor(seed)
+
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	rp.FilterDescendantsInstances = { char }
+	rp.IgnoreWater = true
+
+	local dirs = Ballistics.Directions(aimDir, spread, cfg.Pellets, seed)
+	local hits = {}
+	local damage = {}
+	local headshot = false
+
+	for _, d in ipairs(dirs) do
+		local res = workspace:Raycast(origin, d * cfg.Range, rp)
+		if res then
+			local hum, model = Ballistics.FindHumanoid(res.Instance)
+			table.insert(hits, {
+				Instance = res.Instance,
+				Position = res.Position,
+				Normal = res.Normal,
+				Material = res.Material,
+				Flesh = hum ~= nil,
+			})
+			if hum and hum.Health > 0 and canDamage(player, model) then
+				local dist = (res.Position - origin).Magnitude
+				local dmg = cfg.Damage * Ballistics.Falloff(cfg, dist)
+				if res.Instance.Name == "Head" then
+					dmg = dmg * cfg.HeadshotMultiplier
+					headshot = true
+				end
+				damage[hum] = (damage[hum] or 0) + dmg
+			end
+		else
+			table.insert(hits, { Position = origin + d * cfg.Range, Normal = Vector3.new(), Miss = true })
+		end
+	end
+
+	local anyHit, killed = false, false
+	for hum, dmg in pairs(damage) do
+		anyHit = true
+		if Settings.TagHumanoids then
+			local old = hum:FindFirstChild("creator")
+			if old then
+				old:Destroy()
+			end
+			local tag = Instance.new("ObjectValue")
+			tag.Name = "creator"
+			tag.Value = player
+			tag.Parent = hum
+			Debris:AddItem(tag, 3)
+		end
+		hum:TakeDamage(dmg)
+		if hum.Health <= 0 then
+			killed = true
+		end
+	end
+	if anyHit then
+		HitRemote:FireClient(player, headshot, killed)
+	end
+
+	-- show the shot to everyone else
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other ~= player then
+			local oc = other.Character
+			local hrp = oc and oc.PrimaryPart
+			if hrp and (hrp.Position - origin).Magnitude <= Settings.ReplicationRadius then
+				ReplicateRemote:FireClient(other, player, tool:GetAttribute("GunId"), hits)
+			end
+		end
+	end
+end)
+
+----------------------------------------------------------------------
+-- RELOAD
+----------------------------------------------------------------------
+ReloadRemote.OnServerEvent:Connect(function(player, tool)
+	local cfg, st = getEquipped(player, tool)
+	if not cfg then
+		return
+	end
+	if tool:GetAttribute("Reloading") then
+		return
+	end
+	local ammo = tool:GetAttribute("Ammo")
+	local clips = tool:GetAttribute("Clips")
+	if ammo >= cfg.MagSize then
+		return
+	end
+	if not cfg.InfiniteClips and clips <= 0 then
+		return
+	end
+
+	tool:SetAttribute("Reloading", true)
+	st.reloadToken = st.reloadToken + 1
+	local token = st.reloadToken
+
+	-- slightly shorter than the client animation so the first shot after a reload is never rejected
+	task.delay(cfg.ReloadTime * 0.9, function()
+		if st.reloadToken ~= token or not tool:GetAttribute("Reloading") then
+			return
+		end
+		tool:SetAttribute("Ammo", cfg.MagSize)
+		if not cfg.InfiniteClips then
+			tool:SetAttribute("Clips", math.max((tool:GetAttribute("Clips") or 0) - 1, 0))
+		end
+		tool:SetAttribute("Reloading", false)
+	end)
+end)
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX10"><Properties><string name="Name">GunClient</string><ProtectedString name="Source"><![CDATA[--[[
+	GunClient  -  first-person viewmodel, input (mouse / keyboard / gamepad / touch), recoil, reload,
+	ammo readout and local effects. You normally don't need to edit this; tweak GunConfigs instead.
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local ContextActionService = game:GetService("ContextActionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local player = Players.LocalPlayer
+local GS = ReplicatedStorage:WaitForChild("GunSystem")
+local Configs = require(GS:WaitForChild("GunConfigs"))
+local Settings = require(GS:WaitForChild("Settings"))
+local Spring = require(GS:WaitForChild("Spring"))
+local Ballistics = require(GS:WaitForChild("Ballistics"))
+local SoundPlayer = require(GS:WaitForChild("SoundPlayer"))
+local FX = require(GS:WaitForChild("FX"))
+local ModelBuilder = require(GS:WaitForChild("ModelBuilder"))
+local UI = require(script:WaitForChild("UI"))
+
+local Remotes = GS:WaitForChild("Remotes")
+local FireRemote = Remotes:WaitForChild("Fire")
+local ReloadRemote = Remotes:WaitForChild("Reload")
+local ReplicateRemote = Remotes:WaitForChild("Replicate")
+local HitRemote = Remotes:WaitForChild("HitConfirm")
+
+local STEP_NAME = "GunSystemStep"
+
+local G = nil -- state of the currently equipped gun (nil = none)
+
+----------------------------------------------------------------------
+-- small helpers
+----------------------------------------------------------------------
+local function randRange(r)
+	return r.Min + math.random() * (r.Max - r.Min)
+end
+
+local function frameCF(f)
+	local p = f.pos or Vector3.new()
+	local r = f.rot or Vector3.new()
+	return CFrame.new(p) * CFrame.Angles(math.rad(r.X), math.rad(r.Y), math.rad(r.Z))
+end
+
+local function evalAnim(frames, a)
+	if a <= frames[1].t then
+		return frameCF(frames[1])
+	end
+	for i = 2, #frames do
+		if a <= frames[i].t then
+			local f0, f1 = frames[i - 1], frames[i]
+			local k = (a - f0.t) / math.max(f1.t - f0.t, 1e-4)
+			k = k * k * (3 - 2 * k)
+			return frameCF(f0):Lerp(frameCF(f1), k)
+		end
+	end
+	return frameCF(frames[#frames])
+end
+
+----------------------------------------------------------------------
+-- floating 3D ammo readout (the text beside the gun in the video)
+----------------------------------------------------------------------
+local function buildHud(cfg, vm)
+	local A = cfg.AmmoDisplay
+	if not A or not A.Enabled then
+		return nil
+	end
+
+	local part = Instance.new("Part")
+	part.Name = "AmmoDisplay"
+	part.Size = A.Size
+	part.Transparency = 1
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.CFrame = vm.PrimaryPart.CFrame * A.Offset
+	part.Parent = vm
+
+	local sg = Instance.new("SurfaceGui")
+	sg.Name = "GunAmmoDisplay"
+	sg.Face = Enum.NormalId.Back
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 220
+	sg.AlwaysOnTop = true
+	sg.LightInfluence = 0
+	sg.ResetOnSpawn = false
+	sg.Adornee = part
+	sg.Parent = player:WaitForChild("PlayerGui")
+
+	local function label(name, y, h, color)
+		local l = Instance.new("TextLabel")
+		l.Name = name
+		l.BackgroundTransparency = 1
+		l.Position = UDim2.fromScale(0, y)
+		l.Size = UDim2.fromScale(1, h)
+		l.Font = A.Font
+		l.TextColor3 = color
+		l.TextScaled = true
+		l.TextXAlignment = Enum.TextXAlignment.Right
+		l.TextStrokeColor3 = Color3.new(0, 0, 0)
+		l.TextStrokeTransparency = 0.7
+		l.Text = ""
+		l.Parent = sg
+		return l
+	end
+
+	local hud = {
+		gui = sg,
+		l1 = label("Name", 0.0, 0.27, A.DimColor),
+		l2 = label("Ammo", 0.27, 0.42, A.TextColor),
+		l3 = label("Tag", 0.69, 0.27, A.DimColor),
+	}
+	hud.l1.Text = cfg.DisplayName .. " " .. cfg.AmmoName
+	hud.l3.Text = cfg.Tag or ""
+	return hud
+end
+
+local function updateHud(dt, now)
+	local hud = G.hud
+	if not hud then
+		return
+	end
+	local cfg = G.cfg
+
+	local clipsText = cfg.InfiniteClips and "inf" or tostring(G.clips)
+	local clipWord = (G.clips == 1 and not cfg.InfiniteClips) and "clip" or "clips"
+	local ammoText = G.reloading and ".." or tostring(G.ammo)
+	local line = string.format("%s / %d ( %s %s )", ammoText, cfg.MagSize, clipsText, clipWord)
+	if line ~= G.hudLine then
+		G.hudLine = line
+		hud.l2.Text = line
+	end
+
+	local bright = (now - G.lastShot < 1.3) or G.reloading or G.aimAlpha > 0.5
+	local target = bright and 1 or cfg.AmmoDisplay.IdleVisibility
+	G.hudAlpha = G.hudAlpha + (target - G.hudAlpha) * math.min(1, dt * 8)
+
+	hud.l1.TextTransparency = 1 - G.hudAlpha * 0.75
+	hud.l3.TextTransparency = 1 - G.hudAlpha * 0.75
+	hud.l2.TextTransparency = 1 - G.hudAlpha
+	local stroke = 1 - G.hudAlpha * 0.4
+	hud.l1.TextStrokeTransparency = stroke
+	hud.l2.TextStrokeTransparency = stroke
+	hud.l3.TextStrokeTransparency = stroke
+end
+
+----------------------------------------------------------------------
+-- shooting
+----------------------------------------------------------------------
+local function currentSpread()
+	local sp = G.cfg.Spread
+	local base = sp.Hip + (sp.Aim - sp.Hip) * G.aimAlpha
+	return math.min(base + G.heat + G.moveSpread, sp.Max)
+end
+
+local function shoot()
+	local cfg = G.cfg
+	local P = cfg.Particles
+	local now = os.clock()
+	local cam = workspace.CurrentCamera
+
+	G.lastShot = now
+	G.shotCount = G.shotCount + 1
+	G.ammo = G.ammo - 1
+	G.pending = false
+
+	local spread = currentSpread()
+	local camCF = cam.CFrame
+	local origin, look = camCF.Position, camCF.LookVector
+	local seed = math.random(1, 2147483647)
+
+	FireRemote:FireServer(G.tool, origin, look, seed, spread)
+
+	-- feedback
+	SoundPlayer.Play2D(cfg.Sounds.Fire)
+	FX.Muzzle(G.muzzle, P)
+	FX.EjectShell(G.eject, P, cfg.Sounds.Shell)
+
+	-- predicted bullets (server will do the real hit, this is for visuals only)
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	rp.FilterDescendantsInstances = { player.Character, G.vm, FX.Folder() }
+	rp.IgnoreWater = true
+
+	local muzzlePos = G.muzzle and G.muzzle.WorldPosition or origin
+	local T = P.Tracer
+	local showTracer = T and T.Enabled and (T.Every <= 1 or G.shotCount % T.Every == 0)
+
+	for _, d in ipairs(Ballistics.Directions(look, spread, cfg.Pellets, seed)) do
+		local res = workspace:Raycast(origin, d * cfg.Range, rp)
+		if res then
+			local hum = Ballistics.FindHumanoid(res.Instance)
+			FX.Impact(res.Instance, res.Position, res.Normal, res.Material, hum ~= nil, cfg)
+			if showTracer then
+				FX.Tracer(muzzlePos, res.Position, P)
+			end
+		elseif showTracer then
+			FX.Tracer(muzzlePos, origin + d * math.min(cfg.Range, 400), P)
+		end
+	end
+
+	-- recoil
+	local R = cfg.Recoil
+	local mult = 1 - (1 - R.AimMultiplier) * G.aimAlpha
+	G.camKick:Kick(Vector3.new(randRange(R.CameraPitch), randRange(R.CameraYaw), 0) * mult)
+	G.vmPos:Kick(Vector3.new((math.random() - 0.5) * 0.03, R.ViewUp, R.ViewBack) * mult)
+	G.vmRot:Kick(
+		Vector3.new(
+			math.rad(R.ViewPitch),
+			math.rad((math.random() - 0.5) * 2 * R.ViewYaw),
+			math.rad((math.random() - 0.5) * 2 * R.ViewRoll)
+		) * mult
+	)
+	G.heat = math.min(G.heat + cfg.Spread.PerShot, cfg.Spread.Max)
+end
+
+local function startReload()
+	if not G or G.reloading then
+		return
+	end
+	local cfg = G.cfg
+	if G.ammo >= cfg.MagSize then
+		return
+	end
+	if not cfg.InfiniteClips and G.clips <= 0 then
+		return
+	end
+	G.reloading = true
+	G.reloadStart = os.clock()
+	G.reloadEv = 1
+	ReloadRemote:FireServer(G.tool)
+end
+
+local function finishReload()
+	local cfg = G.cfg
+	G.reloading = false
+	G.ammo = cfg.MagSize
+	if not cfg.InfiniteClips then
+		G.clips = math.max(G.clips - 1, 0)
+	end
+end
+
+local function setFire(down)
+	if not G then
+		return
+	end
+	G.fireHeld = down
+	if down then
+		G.pending = true
+		G.pendingTime = os.clock()
+	end
+end
+
+local function setAim(on)
+	if not G then
+		return
+	end
+	G.aiming = on
+	UI.SetAiming(on)
+end
+
+local function cycleMode()
+	if not G then
+		return
+	end
+	G.modeIdx = G.modeIdx % #G.cfg.FireModes + 1
+	UI.SetMode(G.cfg.FireModes[G.modeIdx])
+end
+
+----------------------------------------------------------------------
+-- per-frame
+----------------------------------------------------------------------
+local unequip
+
+local function step(dt)
+	if not G then
+		return
+	end
+	local cfg = G.cfg
+	local vm = G.vm
+	local cam = workspace.CurrentCamera
+	local now = os.clock()
+
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local head = char and char:FindFirstChild("Head")
+	if not (char and char.Parent and hum and hum.Health > 0 and hrp and head) then
+		unequip()
+		return
+	end
+
+	local firstPerson = (cam.CFrame.Position - head.Position).Magnitude < 1.6
+
+	-- hide our own body in first person (the viewmodel replaces it)
+	if now >= G.nextPartRefresh then
+		G.nextPartRefresh = now + 0.5
+		G.charParts = {}
+		for _, d in ipairs(char:GetDescendants()) do
+			if d:IsA("BasePart") then
+				table.insert(G.charParts, d)
+			end
+		end
+	end
+	local hide = firstPerson and 1 or 0
+	for _, p in ipairs(G.charParts) do
+		p.LocalTransparencyModifier = hide
+	end
+
+	local wantParent = firstPerson and cam or nil
+	if vm.Parent ~= wantParent then
+		vm.Parent = wantParent
+	end
+
+	-- camera delta -> weapon sway
+	local camCF = cam.CFrame
+	if G.lastCamCF then
+		local rx, ry = G.lastCamCF:ToObjectSpace(camCF):ToEulerAnglesYXZ()
+		rx = math.clamp(rx, -0.15, 0.15)
+		ry = math.clamp(ry, -0.15, 0.15)
+		G.sway:Kick(Vector3.new(-rx, -ry, 0) * 0.6 * cfg.View.Sway)
+	end
+	G.lastCamCF = camCF
+
+	-- camera recoil (visual kick that springs back)
+	local kick = G.camKick:Update(dt)
+	cam.CFrame = camCF * CFrame.Angles(math.rad(kick.X), math.rad(kick.Y), 0)
+
+	-- equip / aim
+	local ea = math.clamp((now - G.equipStart) / math.max(cfg.View.EquipTime, 0.01), 0, 1)
+	local e = 1 - (1 - ea) ^ 3
+	local equipCF = CFrame.new(0, -0.9 * (1 - e), 0.5 * (1 - e)) * CFrame.Angles(math.rad(-35 * (1 - e)), 0, 0)
+
+	local aimTarget = (G.aiming and not G.reloading and ea >= 1) and 1 or 0
+	G.aimAlpha = G.aimAlpha + (aimTarget - G.aimAlpha) * math.min(1, dt * cfg.View.AimSpeed)
+	cam.FieldOfView = G.baseFov + (cfg.View.AimFOV - G.baseFov) * G.aimAlpha
+	UI.SetCrosshairVisible(G.aimAlpha < 0.4)
+
+	-- movement
+	local vel = hrp.AssemblyLinearVelocity
+	local speed = Vector3.new(vel.X, 0, vel.Z).Magnitude
+	local grounded = hum.FloorMaterial ~= Enum.Material.Air
+	local moveTarget = grounded and math.min(speed / 16, 1) or 0
+	G.moveAlpha = G.moveAlpha + (moveTarget - G.moveAlpha) * math.min(1, dt * 8)
+	G.bobT = G.bobT + dt * speed * 0.55
+
+	G.heat = math.max(0, G.heat - cfg.Spread.Recover * dt)
+	G.moveSpread = cfg.Spread.Move * G.moveAlpha * (1 - G.aimAlpha * 0.5)
+
+	local bobAmt = cfg.View.Bob * G.moveAlpha * (1 - G.aimAlpha * 0.8)
+	local bobPos = Vector3.new(math.cos(G.bobT) * 0.014, math.sin(G.bobT * 2) * 0.010, 0) * bobAmt
+	local bobRot = Vector3.new(math.sin(G.bobT * 2) * 0.004, math.cos(G.bobT) * 0.006, 0) * bobAmt
+	local breath = Vector3.new(0, math.sin(now * 1.6) * 0.003, 0) * cfg.View.BreathAmount * (1 - G.moveAlpha)
+
+	-- reload animation + sound cues
+	local reloadCF = CFrame.new()
+	if G.reloading then
+		local a = (now - G.reloadStart) / cfg.ReloadTime
+		local events = cfg.ReloadEvents
+		while events[G.reloadEv] and a >= events[G.reloadEv].t do
+			SoundPlayer.Play2D(cfg.Sounds[events[G.reloadEv].sound])
+			G.reloadEv = G.reloadEv + 1
+		end
+		if a >= 1 then
+			finishReload()
+		else
+			reloadCF = evalAnim(cfg.ReloadAnim, a)
+		end
+	end
+
+	-- pose the viewmodel
+	local sw = G.sway:Update(dt)
+	sw = Vector3.new(math.clamp(sw.X, -0.12, 0.12), math.clamp(sw.Y, -0.12, 0.12), 0)
+	local pos = G.vmPos:Update(dt)
+	local rot = G.vmRot:Update(dt)
+	local base = cfg.View.Offset:Lerp(cfg.View.AimOffset, G.aimAlpha)
+	local cf = cam.CFrame
+		* base
+		* CFrame.new(pos + bobPos + breath)
+		* CFrame.Angles(rot.X + bobRot.X + sw.X, rot.Y + bobRot.Y + sw.Y, rot.Z + sw.Y * 0.5)
+		* reloadCF
+		* equipCF
+	vm:PivotTo(cf)
+
+	-- trigger logic
+	local interval = 60 / cfg.RPM
+	local mode = cfg.FireModes[G.modeIdx]
+	if G.pending and now - G.pendingTime > 0.2 and not G.fireHeld then
+		G.pending = false
+	end
+	local wantFire = G.pending or (mode == "Auto" and G.fireHeld)
+	if wantFire and ea >= 1 and not G.reloading and now - G.lastShot >= interval then
+		if G.ammo > 0 then
+			shoot()
+		else
+			G.pending = false
+			if cfg.AutoReload and (cfg.InfiniteClips or G.clips > 0) then
+				startReload()
+			elseif now - G.lastEmpty > 0.3 then
+				G.lastEmpty = now
+				SoundPlayer.Play2D(cfg.Sounds.Empty)
+			end
+		end
+	end
+
+	-- crosshair size
+	local spreadNow = currentSpread()
+	local px = math.tan(math.rad(spreadNow)) * (cam.ViewportSize.Y / 2) / math.tan(math.rad(cam.FieldOfView / 2))
+	UI.SetSpread(px)
+
+	updateHud(dt, now)
+end
+
+----------------------------------------------------------------------
+-- equip / unequip
+----------------------------------------------------------------------
+local function bindInput()
+	ContextActionService:BindActionAtPriority("GunFire", function(_, state)
+		if state == Enum.UserInputState.Begin then
+			setFire(true)
+		else
+			setFire(false)
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.ContextActionPriority.High.Value, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
+
+	ContextActionService:BindActionAtPriority("GunAim", function(_, state)
+		setAim(state == Enum.UserInputState.Begin)
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.ContextActionPriority.High.Value, Enum.UserInputType.MouseButton2, Enum.KeyCode.ButtonL2)
+
+	ContextActionService:BindActionAtPriority("GunReload", function(_, state)
+		if state == Enum.UserInputState.Begin then
+			startReload()
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.R, Enum.KeyCode.ButtonX)
+
+	ContextActionService:BindActionAtPriority("GunMode", function(_, state)
+		if state == Enum.UserInputState.Begin then
+			cycleMode()
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.V, Enum.KeyCode.DPadUp)
+end
+
+local function unbindInput()
+	ContextActionService:UnbindAction("GunFire")
+	ContextActionService:UnbindAction("GunAim")
+	ContextActionService:UnbindAction("GunReload")
+	ContextActionService:UnbindAction("GunMode")
+end
+
+local function equip(tool)
+	if G then
+		unequip()
+	end
+	local cfg = Configs[tool:GetAttribute("GunId")]
+	if not cfg then
+		return
+	end
+	local cam = workspace.CurrentCamera
+
+	local vm = ModelBuilder.Get(cfg, false)
+	if not vm.PrimaryPart then
+		warn("[GunSystem] model for " .. tool.Name .. " has no PrimaryPart")
+		vm:Destroy()
+		return
+	end
+
+	G = {
+		tool = tool,
+		cfg = cfg,
+		vm = vm,
+		muzzle = vm:FindFirstChild("Muzzle", true),
+		eject = vm:FindFirstChild("Eject", true),
+		ammo = tool:GetAttribute("Ammo") or cfg.MagSize,
+		clips = tool:GetAttribute("Clips") or cfg.Clips,
+		reloading = false,
+		reloadStart = 0,
+		reloadEv = 1,
+		fireHeld = false,
+		pending = false,
+		pendingTime = 0,
+		aiming = false,
+		aimAlpha = 0,
+		modeIdx = 1,
+		lastShot = -10,
+		lastEmpty = -10,
+		shotCount = 0,
+		heat = 0,
+		moveSpread = 0,
+		moveAlpha = 0,
+		bobT = 0,
+		equipStart = os.clock(),
+		baseFov = cam.FieldOfView,
+		prevCameraMode = player.CameraMode,
+		camKick = Spring.new(1, 50, 9, 2.5),
+		vmPos = Spring.new(1, 90, 12, 3),
+		vmRot = Spring.new(1, 70, 10, 3),
+		sway = Spring.new(1, 45, 7, 3),
+		charParts = {},
+		nextPartRefresh = 0,
+		hudAlpha = 0.4,
+		conns = {},
+	}
+
+	-- start the viewmodel parented right away, positioned off-screen until the first step
+	vm:PivotTo(cam.CFrame * CFrame.new(0, -5, 0))
+	vm.Parent = cam
+	G.hud = buildHud(cfg, vm)
+
+	-- keep ammo in sync with the server when we're idle
+	table.insert(G.conns, tool:GetAttributeChangedSignal("Ammo"):Connect(function()
+		if G and G.tool == tool and not G.reloading and os.clock() - G.lastShot > 0.6 then
+			G.ammo = tool:GetAttribute("Ammo") or G.ammo
+		end
+	end))
+	table.insert(G.conns, tool:GetAttributeChangedSignal("Clips"):Connect(function()
+		if G and G.tool == tool and not G.reloading then
+			G.clips = tool:GetAttribute("Clips") or G.clips
+		end
+	end))
+
+	if Settings.ForceFirstPerson then
+		player.CameraMode = Enum.CameraMode.LockFirstPerson
+	end
+
+	bindInput()
+	UI.SetActive(true)
+	UI.SetAiming(false)
+	UI.SetMode(cfg.FireModes[1])
+	SoundPlayer.Preload(cfg)
+	SoundPlayer.Play2D(cfg.Sounds.Equip)
+	RunService:BindToRenderStep(STEP_NAME, Enum.RenderPriority.Camera.Value + 1, step)
+end
+
+unequip = function()
+	if not G then
+		return
+	end
+	local g = G
+	G = nil
+
+	RunService:UnbindFromRenderStep(STEP_NAME)
+	unbindInput()
+	for _, c in ipairs(g.conns) do
+		c:Disconnect()
+	end
+	if g.hud then
+		g.hud.gui:Destroy()
+	end
+	g.vm:Destroy()
+	for _, p in ipairs(g.charParts) do
+		p.LocalTransparencyModifier = 0
+	end
+	local cam = workspace.CurrentCamera
+	if cam then
+		cam.FieldOfView = g.baseFov
+	end
+	if Settings.ForceFirstPerson then
+		player.CameraMode = g.prevCameraMode
+	end
+	UI.SetActive(false)
+end
+
+----------------------------------------------------------------------
+-- UI + mobile callbacks
+----------------------------------------------------------------------
+UI.Init({
+	Fire = function(down)
+		setFire(down)
+	end,
+	Reload = function()
+		startReload()
+	end,
+	AimToggle = function()
+		if G then
+			setAim(not G.aiming)
+		end
+	end,
+	Mode = function()
+		cycleMode()
+	end,
+})
+
+----------------------------------------------------------------------
+-- hook the character
+----------------------------------------------------------------------
+local function watchCharacter(char)
+	char.ChildAdded:Connect(function(c)
+		if c:IsA("Tool") and c:GetAttribute("GunId") then
+			equip(c)
+		end
+	end)
+	char.ChildRemoved:Connect(function(c)
+		if G and G.tool == c then
+			unequip()
+		end
+	end)
+	for _, c in ipairs(char:GetChildren()) do
+		if c:IsA("Tool") and c:GetAttribute("GunId") then
+			equip(c)
+		end
+	end
+end
+
+player.CharacterAdded:Connect(function(char)
+	unequip()
+	watchCharacter(char)
+end)
+if player.Character then
+	watchCharacter(player.Character)
+end
+
+----------------------------------------------------------------------
+-- server feedback
+----------------------------------------------------------------------
+HitRemote.OnClientEvent:Connect(function(headshot, killed)
+	UI.Hitmarker(headshot, killed)
+	if G then
+		SoundPlayer.Play2D(headshot and G.cfg.Sounds.HeadshotHit or G.cfg.Sounds.Hitmarker)
+	end
+end)
+
+-- other players' shots: muzzle flash, brass, tracers and impacts from THEIR gun
+ReplicateRemote.OnClientEvent:Connect(function(shooter, gunId, hits)
+	local cfg = Configs[gunId]
+	if not cfg or typeof(shooter) ~= "Instance" or type(hits) ~= "table" then
+		return
+	end
+	local char = shooter.Character
+	local wm = char and char:FindFirstChild("GunWorldModel")
+	if not wm then
+		return
+	end
+	local muzzle = wm:FindFirstChild("Muzzle", true)
+	if not muzzle then
+		return
+	end
+
+	FX.Muzzle(muzzle, cfg.Particles)
+	SoundPlayer.Play3D(cfg.Sounds.Fire, muzzle)
+	FX.EjectShell(wm:FindFirstChild("Eject", true), cfg.Particles, cfg.Sounds.Shell)
+
+	for _, h in ipairs(hits) do
+		if typeof(h.Position) == "Vector3" then
+			FX.Tracer(muzzle.WorldPosition, h.Position, cfg.Particles)
+			if not h.Miss then
+				FX.Impact(h.Instance, h.Position, h.Normal, h.Material, h.Flesh, cfg)
+			end
+		end
+	end
+end)
+]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX9"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[--[[
+	Crosshair, hitmarker and the mobile touch controls.
+	Created once by GunClient; shown only while a gun is equipped.
+]]
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Settings = require(ReplicatedStorage:WaitForChild("GunSystem"):WaitForChild("Settings"))
+
+local UI = {}
+
+local gui
+local crosshair, bars, dot
+local hitmarker, hitBars
+local mobileFolder, mobileButtons = nil, {}
+local active = false
+local lastGap = -1
+local callbacks = {}
+
+local function corner(parent, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = radius or UDim.new(1, 0)
+	c.Parent = parent
+end
+
+local function stroke(parent, thickness, transparency, color)
+	local s = Instance.new("UIStroke")
+	s.Thickness = thickness
+	s.Transparency = transparency or 0
+	s.Color = color or Color3.new(0, 0, 0)
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = parent
+	return s
+end
+
+local function wantMobile()
+	if Settings.ForceMobileUI then
+		return true
+	end
+	if not UserInputService.TouchEnabled then
+		return false
+	end
+	return UserInputService.LastInputType == Enum.UserInputType.Touch or not UserInputService.KeyboardEnabled
+end
+
+local function refreshMobile()
+	if mobileFolder then
+		mobileFolder.Visible = active and wantMobile()
+	end
+end
+
+----------------------------------------------------------------------
+-- build
+----------------------------------------------------------------------
+local function buildCrosshair()
+	crosshair = Instance.new("Frame")
+	crosshair.Name = "Crosshair"
+	crosshair.BackgroundTransparency = 1
+	crosshair.AnchorPoint = Vector2.new(0.5, 0.5)
+	crosshair.Position = UDim2.fromScale(0.5, 0.5)
+	crosshair.Size = UDim2.fromOffset(2, 2)
+	crosshair.Visible = false
+	crosshair.Parent = gui
+
+	bars = {}
+	local defs = {
+		Top = { Vector2.new(0.5, 1), Vector2.new(2, 9) },
+		Bottom = { Vector2.new(0.5, 0), Vector2.new(2, 9) },
+		Left = { Vector2.new(1, 0.5), Vector2.new(9, 2) },
+		Right = { Vector2.new(0, 0.5), Vector2.new(9, 2) },
+	}
+	for name, d in pairs(defs) do
+		local f = Instance.new("Frame")
+		f.Name = name
+		f.AnchorPoint = d[1]
+		f.Size = UDim2.fromOffset(d[2].X, d[2].Y)
+		f.BackgroundColor3 = Color3.new(1, 1, 1)
+		f.BorderSizePixel = 0
+		f.Parent = crosshair
+		stroke(f, 1, 0.35)
+		bars[name] = f
+	end
+
+	dot = Instance.new("Frame")
+	dot.Name = "Dot"
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.fromScale(0.5, 0.5)
+	dot.Size = UDim2.fromOffset(3, 3)
+	dot.BackgroundColor3 = Color3.new(1, 1, 1)
+	dot.BorderSizePixel = 0
+	dot.Parent = crosshair
+	corner(dot)
+	stroke(dot, 1, 0.35)
+end
+
+local function buildHitmarker()
+	hitmarker = Instance.new("Frame")
+	hitmarker.Name = "Hitmarker"
+	hitmarker.BackgroundTransparency = 1
+	hitmarker.AnchorPoint = Vector2.new(0.5, 0.5)
+	hitmarker.Position = UDim2.fromScale(0.5, 0.5)
+	hitmarker.Size = UDim2.fromOffset(2, 2)
+	hitmarker.Parent = gui
+
+	hitBars = {}
+	local diag = { { -8, -8, 45 }, { 8, -8, -45 }, { -8, 8, -45 }, { 8, 8, 45 } }
+	for i, d in ipairs(diag) do
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.new(0.5, d[1], 0.5, d[2])
+		f.Size = UDim2.fromOffset(2, 8)
+		f.Rotation = d[3]
+		f.BackgroundColor3 = Color3.new(1, 1, 1)
+		f.BackgroundTransparency = 1
+		f.BorderSizePixel = 0
+		f.Parent = hitmarker
+		hitBars[i] = f
+	end
+end
+
+local function makeButton(label, position, size, onDown, onUp)
+	local scale = Settings.Mobile.Scale
+	local b = Instance.new("TextButton")
+	b.Name = label
+	b.AnchorPoint = Vector2.new(0.5, 0.5)
+	b.Position = position
+	b.Size = UDim2.fromOffset(size * scale, size * scale)
+	b.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+	b.BackgroundTransparency = 0.45
+	b.AutoButtonColor = false
+	b.Text = label
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = math.floor(size * scale * 0.24)
+	b.Parent = mobileFolder
+	corner(b)
+	stroke(b, 2, 0.35, Color3.new(1, 1, 1))
+
+	local function press(down)
+		TweenService:Create(b, TweenInfo.new(0.08), { BackgroundTransparency = down and 0.15 or 0.45 }):Play()
+	end
+
+	b.InputBegan:Connect(function(input)
+		local t = input.UserInputType
+		if t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseButton1 then
+			press(true)
+			onDown()
+			local conn
+			conn = input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End or input.UserInputState == Enum.UserInputState.Cancel then
+					conn:Disconnect()
+					press(false)
+					if onUp then
+						onUp()
+					end
+				end
+			end)
+		end
+	end)
+	return b
+end
+
+local function buildMobile()
+	mobileFolder = Instance.new("Frame")
+	mobileFolder.Name = "Mobile"
+	mobileFolder.BackgroundTransparency = 1
+	mobileFolder.Size = UDim2.fromScale(1, 1)
+	mobileFolder.Visible = false
+	mobileFolder.Parent = gui
+
+	local M = Settings.Mobile
+	mobileButtons.Fire = makeButton("FIRE", M.FirePosition, 100, function()
+		callbacks.Fire(true)
+	end, function()
+		callbacks.Fire(false)
+	end)
+	mobileButtons.Reload = makeButton("RELOAD", M.ReloadPosition, 64, function()
+		callbacks.Reload()
+	end)
+	mobileButtons.Aim = makeButton("AIM", M.AimPosition, 64, function()
+		callbacks.AimToggle()
+	end)
+	mobileButtons.Mode = makeButton("AUTO", M.ModePosition, 56, function()
+		callbacks.Mode()
+	end)
+end
+
+----------------------------------------------------------------------
+-- api
+----------------------------------------------------------------------
+-- cb = { Fire = function(down) end, Reload = fn, AimToggle = fn, Mode = fn }
+function UI.Init(cb)
+	callbacks = cb
+	gui = Instance.new("ScreenGui")
+	gui.Name = "GunUI"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 5
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+	buildCrosshair()
+	buildHitmarker()
+	buildMobile()
+
+	UserInputService.LastInputTypeChanged:Connect(refreshMobile)
+end
+
+function UI.SetActive(on)
+	active = on
+	if crosshair then
+		crosshair.Visible = on and Settings.ShowCrosshair
+	end
+	refreshMobile()
+end
+
+function UI.SetCrosshairVisible(v)
+	if crosshair then
+		crosshair.Visible = active and v and Settings.ShowCrosshair
+	end
+end
+
+-- px = distance from the center to the inner end of each bar
+function UI.SetSpread(px)
+	local gap = math.floor(px + 4.5)
+	if gap == lastGap then
+		return
+	end
+	lastGap = gap
+	bars.Top.Position = UDim2.new(0.5, 0, 0.5, -gap)
+	bars.Bottom.Position = UDim2.new(0.5, 0, 0.5, gap)
+	bars.Left.Position = UDim2.new(0.5, -gap, 0.5, 0)
+	bars.Right.Position = UDim2.new(0.5, gap, 0.5, 0)
+end
+
+function UI.Hitmarker(headshot, killed)
+	if not Settings.ShowHitmarker then
+		return
+	end
+	local color = killed and Color3.fromRGB(255, 60, 60) or (headshot and Color3.fromRGB(255, 200, 60) or Color3.new(1, 1, 1))
+	for _, f in ipairs(hitBars) do
+		f.BackgroundColor3 = color
+		f.BackgroundTransparency = 0
+		TweenService:Create(f, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
+	end
+end
+
+function UI.SetAiming(on)
+	if mobileButtons.Aim then
+		mobileButtons.Aim.BackgroundColor3 = on and Color3.fromRGB(40, 110, 200) or Color3.fromRGB(15, 15, 18)
+	end
+end
+
+function UI.SetMode(name)
+	if mobileButtons.Mode then
+		mobileButtons.Mode.Text = string.upper(name)
+	end
+end
+
+return UI
+]]></ProtectedString></Properties></Item></Item><Item class="Folder" referent="RBX8"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX0"><Properties><string name="Name">Ballistics</string><ProtectedString name="Source"><![CDATA[--[[
+	Shared by client and server so both compute the SAME spread from the same seed.
+]]
+
+local Ballistics = {}
+
+-- Returns `pellets` unit directions scattered inside a cone of `spreadDeg` around baseDir.
+function Ballistics.Directions(baseDir, spreadDeg, pellets, seed)
+	local rng = Random.new(seed)
+	local out = {}
+	local base = CFrame.lookAt(Vector3.new(), baseDir)
+	local maxRad = math.rad(spreadDeg)
+	for i = 1, pellets do
+		local roll = rng:NextNumber(0, math.pi * 2)
+		local r = math.sqrt(rng:NextNumber()) * maxRad
+		out[i] = (base * CFrame.Angles(0, 0, roll) * CFrame.Angles(r, 0, 0)).LookVector
+	end
+	return out
+end
+
+-- Linear damage falloff. cfg.Falloff = { Start = 100, End = 400, MinMultiplier = 0.5 }
+function Ballistics.Falloff(cfg, distance)
+	local f = cfg.Falloff
+	if not f then
+		return 1
+	end
+	if distance <= f.Start then
+		return 1
+	end
+	if distance >= f.End then
+		return f.MinMultiplier
+	end
+	local a = (distance - f.Start) / (f.End - f.Start)
+	return 1 - (1 - f.MinMultiplier) * a
+end
+
+local GROUPS = {
+	[Enum.Material.Concrete] = "Concrete",
+	[Enum.Material.Brick] = "Concrete",
+	[Enum.Material.Cobblestone] = "Concrete",
+	[Enum.Material.Slate] = "Concrete",
+	[Enum.Material.Granite] = "Concrete",
+	[Enum.Material.Pavement] = "Concrete",
+	[Enum.Material.Marble] = "Concrete",
+	[Enum.Material.Basalt] = "Concrete",
+	[Enum.Material.Rock] = "Concrete",
+	[Enum.Material.Limestone] = "Concrete",
+	[Enum.Material.Asphalt] = "Concrete",
+	[Enum.Material.Metal] = "Metal",
+	[Enum.Material.CorrodedMetal] = "Metal",
+	[Enum.Material.DiamondPlate] = "Metal",
+	[Enum.Material.Foil] = "Metal",
+	[Enum.Material.Wood] = "Wood",
+	[Enum.Material.WoodPlanks] = "Wood",
+	[Enum.Material.Sand] = "Sand",
+	[Enum.Material.Sandstone] = "Sand",
+	[Enum.Material.Mud] = "Sand",
+	[Enum.Material.Ground] = "Sand",
+	[Enum.Material.Salt] = "Sand",
+	[Enum.Material.Grass] = "Grass",
+	[Enum.Material.LeafyGrass] = "Grass",
+	[Enum.Material.Glass] = "Glass",
+	[Enum.Material.Ice] = "Glass",
+	[Enum.Material.Glacier] = "Glass",
+	[Enum.Material.Snow] = "Snow",
+}
+
+function Ballistics.MaterialGroup(material)
+	return GROUPS[material] or "Default"
+end
+
+-- Walks up from a hit part to find the Humanoid it belongs to.
+function Ballistics.FindHumanoid(inst)
+	local m = inst
+	while m and m ~= workspace do
+		local h = m:FindFirstChildOfClass("Humanoid")
+		if h then
+			return h, m
+		end
+		m = m.Parent
+	end
+	return nil, nil
+end
+
+return Ballistics
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">FX</string><ProtectedString name="Source"><![CDATA[--[[
+	All visual effects: muzzle flash, smoke, brass casings, tracers, material-aware impacts, bullet holes.
+	Everything is created on the CLIENT only (never replicates), driven by the Particles table in GunConfigs.
+]]
+
+local Debris = game:GetService("Debris")
+local TweenService = game:GetService("TweenService")
+
+local Ballistics = require(script.Parent.Ballistics)
+local SoundPlayer = require(script.Parent.SoundPlayer)
+local Settings = require(script.Parent.Settings)
+
+local FX = {}
+
+----------------------------------------------------------------------
+-- helpers
+----------------------------------------------------------------------
+local folder
+local function getFolder()
+	if folder and folder.Parent then
+		return folder
+	end
+	folder = Instance.new("Folder")
+	folder.Name = "GunFX"
+	folder.Parent = workspace
+	return folder
+end
+
+function FX.Folder()
+	return getFolder()
+end
+
+local function rand(range)
+	if typeof(range) == "NumberRange" then
+		return range.Min + math.random() * (range.Max - range.Min)
+	end
+	return range
+end
+
+local function seq(...)
+	local v = { ... }
+	local kp = {}
+	for i, n in ipairs(v) do
+		kp[i] = NumberSequenceKeypoint.new((i - 1) / math.max(#v - 1, 1), n)
+	end
+	return NumberSequence.new(kp)
+end
+
+local function newEmitter(parent, name, props)
+	local e = Instance.new("ParticleEmitter")
+	e.Name = name
+	e.Rate = 0
+	e.Enabled = true
+	e.EmissionDirection = Enum.NormalId.Front
+	e.LightInfluence = 0
+	for k, v in pairs(props) do
+		e[k] = v
+	end
+	e.Parent = parent
+	return e
+end
+
+----------------------------------------------------------------------
+-- MUZZLE
+----------------------------------------------------------------------
+local muzzleCache = setmetatable({}, { __mode = "k" })
+
+local function getMuzzle(att, P)
+	local m = muzzleCache[att]
+	if m and m.Alive and m.Alive.Parent == att then
+		return m
+	end
+	m = {}
+
+	local marker = Instance.new("BoolValue")
+	marker.Name = "GunFXMarker"
+	marker.Parent = att
+	m.Alive = marker
+
+	local f = P.MuzzleFlash
+	if f and f.Enabled then
+		m.Flash = newEmitter(att, "Flash", {
+			Texture = f.Texture,
+			Color = f.Color,
+			Size = f.Size,
+			Lifetime = f.Lifetime,
+			Speed = NumberRange.new(0, 0),
+			SpreadAngle = Vector2.new(0, 0),
+			Rotation = NumberRange.new(0, 360),
+			Transparency = seq(0.05, 1),
+			LightEmission = 1,
+			LockedToPart = true,
+		})
+		m.Light = Instance.new("PointLight")
+		m.Light.Name = "FlashLight"
+		m.Light.Color = f.LightColor
+		m.Light.Brightness = f.LightBrightness
+		m.Light.Range = f.LightRange
+		m.Light.Shadows = false
+		m.Light.Enabled = false
+		m.Light.Parent = att
+	end
+
+	local s = P.MuzzleSparks
+	if s and s.Enabled then
+		m.Sparks = newEmitter(att, "Sparks", {
+			Texture = s.Texture,
+			Color = s.Color,
+			Size = seq(0.5, 0.05),
+			Lifetime = s.Lifetime,
+			Speed = s.Speed,
+			SpreadAngle = Vector2.new(s.Spread, s.Spread),
+			Transparency = seq(0, 0.2, 1),
+			LightEmission = 1,
+			Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Acceleration = Vector3.new(0, -12, 0),
+		})
+	end
+
+	local sm = P.MuzzleSmoke
+	if sm and sm.Enabled then
+		m.Smoke = newEmitter(att, "Smoke", {
+			Texture = sm.Texture,
+			Color = sm.Color,
+			Size = sm.Size,
+			Lifetime = sm.Lifetime,
+			Speed = NumberRange.new(1, 4),
+			SpreadAngle = Vector2.new(25, 25),
+			Transparency = sm.Transparency,
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-40, 40),
+			Drag = 2,
+			Acceleration = Vector3.new(0, 1.2, 0),
+			LightInfluence = 1,
+		})
+	end
+
+	muzzleCache[att] = m
+	return m
+end
+
+function FX.Muzzle(att, P)
+	if not att or not att.Parent then
+		return
+	end
+	local m = getMuzzle(att, P)
+	if m.Flash then
+		m.Flash:Emit(P.MuzzleFlash.Count)
+	end
+	if m.Sparks then
+		m.Sparks:Emit(P.MuzzleSparks.Count)
+	end
+	if m.Smoke then
+		m.Smoke:Emit(P.MuzzleSmoke.Count)
+	end
+	if m.Light then
+		m.Light.Enabled = true
+		m.Token = (m.Token or 0) + 1
+		local token = m.Token
+		task.delay(P.MuzzleFlash.LightTime or 0.05, function()
+			if m.Token == token and m.Light then
+				m.Light.Enabled = false
+			end
+		end)
+	end
+end
+
+----------------------------------------------------------------------
+-- BRASS
+----------------------------------------------------------------------
+local shells = {}
+
+function FX.EjectShell(att, P, soundDef)
+	local S = P.Shell
+	if not S or not S.Enabled or not att or not att.Parent then
+		return
+	end
+
+	local shell = Instance.new("Part")
+	shell.Name = "Shell"
+	shell.Shape = Enum.PartType.Cylinder
+	shell.Size = S.Size
+	shell.Color = S.Color
+	shell.Material = Enum.Material.Metal
+	shell.CastShadow = false
+	shell.CanQuery = false
+	shell.CanCollide = false
+	shell.CustomPhysicalProperties = PhysicalProperties.new(4, 0.6, 0.45, 1, 1)
+
+	local acf = att.WorldCFrame
+	shell.CFrame = acf * CFrame.Angles(math.random() * 6.28, math.random() * 6.28, math.random() * 6.28)
+	shell.AssemblyLinearVelocity = acf.RightVector * rand(S.Speed)
+		+ Vector3.new(0, rand(S.Up), 0)
+		+ acf.LookVector * (math.random() * 3 - 1.5)
+	shell.AssemblyAngularVelocity = Vector3.new(math.random(-45, 45), math.random(-45, 45), math.random(-45, 45))
+	shell.Parent = getFolder()
+
+	table.insert(shells, shell)
+	if #shells > Settings.MaxShellsAlive then
+		local old = table.remove(shells, 1)
+		if old then
+			old:Destroy()
+		end
+	end
+
+	local armed = false
+	task.delay(0.1, function()
+		if shell.Parent then
+			shell.CanCollide = true
+			armed = true
+		end
+	end)
+	local played = false
+	shell.Touched:Connect(function(hit)
+		if played or not armed or not hit.CanCollide then
+			return
+		end
+		played = true
+		SoundPlayer.Play3D(soundDef, shell)
+	end)
+
+	task.delay(S.Lifetime, function()
+		if shell.Parent then
+			local tw = TweenService:Create(shell, TweenInfo.new(0.5), { Transparency = 1 })
+			tw:Play()
+			Debris:AddItem(shell, 0.6)
+		end
+	end)
+end
+
+----------------------------------------------------------------------
+-- TRACER
+----------------------------------------------------------------------
+function FX.Tracer(from, to, P)
+	local T = P.Tracer
+	if not T or not T.Enabled then
+		return
+	end
+	local dist = (to - from).Magnitude
+	if dist < 4 then
+		return
+	end
+	local len = math.min(T.Length, dist)
+	local base = CFrame.lookAt(from, to)
+
+	local p = Instance.new("Part")
+	p.Name = "Tracer"
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Material = Enum.Material.Neon
+	p.Color = T.Color
+	p.Transparency = T.Transparency
+	p.Size = Vector3.new(T.Width, T.Width, len)
+	p.CFrame = base * CFrame.new(0, 0, -len / 2)
+	p.Parent = getFolder()
+
+	local tw = TweenService:Create(
+		p,
+		TweenInfo.new(math.max(dist / T.Speed, 0.03), Enum.EasingStyle.Linear),
+		{ CFrame = base * CFrame.new(0, 0, -(dist - len / 2)) }
+	)
+	tw.Completed:Connect(function()
+		p:Destroy()
+	end)
+	tw:Play()
+	Debris:AddItem(p, 3)
+end
+
+----------------------------------------------------------------------
+-- IMPACTS
+----------------------------------------------------------------------
+-- dust = puff amount, chunks = debris amount, sparks = spark amount, grey = how much to wash the surface color toward grey
+local PRESETS = {
+	Default = { dust = 5, chunks = 4, sparks = 0, grey = 0.35, size = 1 },
+	Concrete = { dust = 7, chunks = 7, sparks = 3, grey = 0.45, size = 1 },
+	Metal = { dust = 1, chunks = 0, sparks = 9, grey = 0.6, size = 0.5, light = true },
+	Wood = { dust = 4, chunks = 9, sparks = 0, grey = 0.1, size = 0.8 },
+	Sand = { dust = 12, chunks = 6, sparks = 0, grey = 0.15, size = 1.5 },
+	Grass = { dust = 8, chunks = 7, sparks = 0, grey = 0.1, size = 1.1 },
+	Glass = { dust = 1, chunks = 12, sparks = 0, grey = 0.8, size = 0.5, shards = true },
+	Snow = { dust = 12, chunks = 4, sparks = 0, grey = 0.8, size = 1.4 },
+	Flesh = { dust = 4, chunks = 5, sparks = 0, grey = 0, size = 0.7, fixed = Color3.fromRGB(140, 20, 20) },
+}
+
+local function surfaceColor(part, material)
+	if part and part:IsA("Terrain") then
+		return workspace.Terrain:GetMaterialColor(material)
+	end
+	if part and part:IsA("BasePart") then
+		return part.Color
+	end
+	return Color3.fromRGB(150, 150, 150)
+end
+
+local holes = {}
+
+local function bulletHole(part, pos, normal, I, base)
+	if not I.BulletHole or not part or not part:IsA("BasePart") or not part.Anchored then
+		return
+	end
+	local s = I.HoleSize
+	local hole = Instance.new("Part")
+	hole.Name = "BulletHole"
+	hole.Shape = Enum.PartType.Cylinder
+	hole.Size = Vector3.new(0.02, s, s)
+	hole.Color = base:Lerp(Color3.new(0, 0, 0), 0.8)
+	hole.Material = Enum.Material.SmoothPlastic
+	hole.Transparency = 0.1
+	hole.Anchored = true
+	hole.CanCollide = false
+	hole.CanQuery = false
+	hole.CanTouch = false
+	hole.CastShadow = false
+	hole.CFrame = CFrame.lookAt(pos + normal * 0.012, pos + normal * 2) * CFrame.Angles(0, math.pi / 2, 0)
+	hole.Parent = getFolder()
+
+	table.insert(holes, hole)
+	if #holes > Settings.MaxBulletHoles then
+		local old = table.remove(holes, 1)
+		if old then
+			old:Destroy()
+		end
+	end
+
+	task.delay(I.HoleLifetime, function()
+		if hole.Parent then
+			TweenService:Create(hole, TweenInfo.new(1.2), { Transparency = 1 }):Play()
+			Debris:AddItem(hole, 1.3)
+		end
+	end)
+end
+
+-- hitPart may be nil for replicated shots whose part hasn't streamed in.
+function FX.Impact(hitPart, pos, normal, material, isFlesh, cfg)
+	local P = cfg.Particles
+	local I = P and P.Impact
+	if not I or not I.Enabled then
+		return
+	end
+	if normal.Magnitude < 0.1 then
+		normal = Vector3.new(0, 1, 0)
+	end
+	normal = normal.Unit
+
+	local group = isFlesh and "Flesh" or Ballistics.MaterialGroup(material)
+	local preset = PRESETS[group] or PRESETS.Default
+	local k = I.Intensity or 1
+
+	local anchor = Instance.new("Part")
+	anchor.Name = "Impact"
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.new(0.1, 0.1, 0.1)
+	anchor.CFrame = CFrame.lookAt(pos + normal * 0.05, pos + normal * 2)
+	anchor.Parent = getFolder()
+	Debris:AddItem(anchor, 2.5)
+
+	local sounds = cfg.Sounds and cfg.Sounds.Impact
+	if sounds then
+		SoundPlayer.Play3D(sounds[group] or sounds.Default, anchor)
+	end
+
+	local base = preset.fixed or surfaceColor(hitPart, material)
+	local dustColor = preset.fixed or base:Lerp(Color3.fromRGB(160, 160, 160), preset.grey)
+
+	if preset.dust > 0 then
+		local e = newEmitter(anchor, "Dust", {
+			Texture = "rbxasset://textures/particles/smoke_main.dds",
+			Color = ColorSequence.new(dustColor),
+			Size = seq(0.3 * preset.size, 1.3 * preset.size),
+			Lifetime = NumberRange.new(0.35, 0.8),
+			Speed = NumberRange.new(2, 7),
+			SpreadAngle = Vector2.new(35, 35),
+			Transparency = seq(0.5, 0.78, 1),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-60, 60),
+			Drag = 4,
+			Acceleration = Vector3.new(0, 1.5, 0),
+			LightInfluence = 1,
+		})
+		e:Emit(math.max(1, math.floor(preset.dust * k + 0.5)))
+	end
+
+	if preset.chunks > 0 then
+		local e = newEmitter(anchor, "Chunks", {
+			Texture = "rbxasset://textures/particles/sparkles_main.dds",
+			Color = ColorSequence.new(preset.shards and Color3.fromRGB(220, 240, 255) or base:Lerp(Color3.new(0, 0, 0), 0.25)),
+			Size = seq(0.14, 0.08),
+			Lifetime = NumberRange.new(0.5, 1.0),
+			Speed = NumberRange.new(10, 26),
+			SpreadAngle = Vector2.new(50, 50),
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0),
+				NumberSequenceKeypoint.new(0.75, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-300, 300),
+			Acceleration = Vector3.new(0, -70, 0),
+			LightInfluence = 1,
+			LightEmission = preset.shards and 0.4 or 0,
+		})
+		e:Emit(math.max(1, math.floor(preset.chunks * k + 0.5)))
+	end
+
+	if preset.sparks > 0 then
+		local e = newEmitter(anchor, "Sparks", {
+			Texture = "rbxasset://textures/particles/sparkles_main.dds",
+			Color = ColorSequence.new(Color3.fromRGB(255, 235, 160), Color3.fromRGB(255, 110, 20)),
+			Size = seq(0.35, 0.05),
+			Lifetime = NumberRange.new(0.15, 0.4),
+			Speed = NumberRange.new(18, 48),
+			SpreadAngle = Vector2.new(55, 55),
+			Transparency = seq(0, 0.3, 1),
+			LightEmission = 1,
+			Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Acceleration = Vector3.new(0, -55, 0),
+		})
+		e:Emit(math.max(1, math.floor(preset.sparks * k + 0.5)))
+	end
+
+	if preset.light then
+		local l = Instance.new("PointLight")
+		l.Color = Color3.fromRGB(255, 170, 80)
+		l.Brightness = 2.5
+		l.Range = 7
+		l.Shadows = false
+		l.Parent = anchor
+		Debris:AddItem(l, 0.05)
+	end
+
+	if group ~= "Flesh" then
+		bulletHole(hitPart, pos, normal, I, base)
+	end
+end
+
+return FX
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX2"><Properties><string name="Name">GunConfigs</string><ProtectedString name="Source"><![CDATA[--[[
+	GUN CONFIGS  -  this is the file you edit.
+
+	Every gun is one entry in this table. The key ("MP5A3") is the GunId.
+	To add a gun: copy the whole MP5A3 block, rename the key, change what you want.
+	To give it to players: add the key to Settings.GiveOnSpawn, or make any Tool and
+	give it a string attribute called  GunId  with the key as the value.
+
+	WHERE TO PUT YOUR STUFF
+	  * Sounds  -> paste your rbxassetid:// numbers in the Sounds table below.
+	  * Models  -> put your gun Model inside  ReplicatedStorage.GunSystem.Models  and
+	               type its name in  Model = "..."  (see README "Custom models").
+	  * Particles -> tweak the Particles table (colors, sizes, counts, textures).
+]]
+
+local Configs = {}
+
+local function seq(...)
+	-- seq(a, b, c) -> NumberSequence evenly spaced
+	local v = { ... }
+	local kp = {}
+	for i, n in ipairs(v) do
+		kp[i] = NumberSequenceKeypoint.new((i - 1) / math.max(#v - 1, 1), n)
+	end
+	return NumberSequence.new(kp)
+end
+
+Configs.MP5A3 = {
+	----------------------------------------------------------------
+	-- HUD text (the floating readout beside the gun)
+	----------------------------------------------------------------
+	DisplayName = "mp5a3",
+	AmmoName = "9mm",
+	Tag = "basic12",                -- small bottom line, put anything (skin name, attachment...)
+
+	----------------------------------------------------------------
+	-- MODELS
+	----------------------------------------------------------------
+	Model = "MP5A3",                -- viewmodel (gun + arms) in GunSystem.Models. Missing = built-in placeholder.
+	WorldModel = nil,               -- third-person model name. nil = same as Model without parts flagged ViewOnly
+	ModelOffset = CFrame.new(),     -- rotate/shift the model if yours doesn't face -Z
+	WorldOffset = CFrame.new(0, 0.45, -0.4), -- where the gun sits in the right hand (3rd person); gun faces along the hand
+
+	----------------------------------------------------------------
+	-- STATS
+	----------------------------------------------------------------
+	Damage = 22,
+	HeadshotMultiplier = 2,
+	Range = 600,
+	Pellets = 1,                    -- >1 makes it a shotgun
+	Falloff = { Start = 120, End = 450, MinMultiplier = 0.55 },
+
+	RPM = 800,
+	FireModes = { "Auto", "Semi" }, -- first one is the default; press V (or the MODE button on mobile) to switch
+
+	MagSize = 30,
+	Clips = 2,                      -- spare magazines (shows as "( 2 clips )")
+	InfiniteClips = false,
+	ReloadTime = 2.6,
+	AutoReload = true,              -- reload automatically when you pull the trigger on an empty mag
+
+	-- Accuracy (degrees of cone)
+	Spread = {
+		Hip = 1.1,
+		Aim = 0.25,
+		PerShot = 0.22,             -- added per bullet
+		Max = 4.5,
+		Recover = 5,                -- degrees recovered per second
+		Move = 1.2,                 -- extra spread while running
+	},
+
+	----------------------------------------------------------------
+	-- RECOIL  (degrees for camera / studs and degrees for the viewmodel)
+	----------------------------------------------------------------
+	Recoil = {
+		CameraPitch = NumberRange.new(0.45, 0.8),    -- camera kicks up this far per shot
+		CameraYaw = NumberRange.new(-0.35, 0.35),
+		ViewBack = 0.11,                             -- gun slides back (studs)
+		ViewUp = 0.03,
+		ViewPitch = 2.4,                             -- gun tips up (degrees)
+		ViewRoll = 1.5,
+		ViewYaw = 0.8,
+		AimMultiplier = 0.55,                        -- recoil is scaled by this while aiming
+	},
+
+	----------------------------------------------------------------
+	-- VIEWMODEL POSITIONING / FEEL
+	----------------------------------------------------------------
+	View = {
+		Offset = CFrame.new(0.42, -0.62, -1.75) * CFrame.Angles(0, math.rad(2), 0),
+		AimOffset = CFrame.new(0, -0.335, -1.45),
+		AimFOV = 55,
+		AimSpeed = 12,
+		EquipTime = 0.45,
+		Sway = 0.6,                                  -- how much the gun lags behind camera turns
+		Bob = 1,                                     -- walk bob multiplier (0 = off)
+		BreathAmount = 1,
+	},
+
+	-- The floating 3D ammo readout. Offset is relative to the gun. Set Enabled=false to hide.
+	AmmoDisplay = {
+		Enabled = true,
+		Offset = CFrame.new(-0.95, 0.55, -0.1) * CFrame.Angles(math.rad(-6), math.rad(-22), math.rad(5)),
+		Size = Vector3.new(1.5, 0.75, 0.05),
+		IdleVisibility = 0.35,                       -- 0..1 how visible it is when not shooting
+		TextColor = Color3.fromRGB(255, 255, 255),
+		DimColor = Color3.fromRGB(190, 195, 205),
+		Font = Enum.Font.GothamMedium,
+	},
+
+	-- Reload animation. t = 0..1 of ReloadTime. pos = studs, rot = degrees (pitch, yaw, roll).
+	-- Add/remove keyframes freely. Mimics the video: tilt, mag swap, then pull the charging handle.
+	ReloadAnim = {
+		{ t = 0.00, pos = Vector3.new(0, 0, 0), rot = Vector3.new(0, 0, 0) },
+		{ t = 0.14, pos = Vector3.new(-0.1, -0.2, 0.1), rot = Vector3.new(-10, 12, 18) },
+		{ t = 0.30, pos = Vector3.new(-0.25, -0.45, 0.2), rot = Vector3.new(-24, 24, 38) },   -- mag out
+		{ t = 0.52, pos = Vector3.new(-0.25, -0.5, 0.2), rot = Vector3.new(-26, 22, 40) },    -- mag in
+		{ t = 0.66, pos = Vector3.new(-0.12, -0.15, 0.05), rot = Vector3.new(8, 28, 22) },
+		{ t = 0.80, pos = Vector3.new(-0.12, -0.12, 0.12), rot = Vector3.new(10, 40, 18) },   -- charge handle
+		{ t = 0.90, pos = Vector3.new(-0.05, -0.05, 0.05), rot = Vector3.new(3, 12, 6) },
+		{ t = 1.00, pos = Vector3.new(0, 0, 0), rot = Vector3.new(0, 0, 0) },
+	},
+	-- Sounds fired at those moments (keys from Sounds below)
+	ReloadEvents = {
+		{ t = 0.28, sound = "MagOut" },
+		{ t = 0.50, sound = "MagIn" },
+		{ t = 0.78, sound = "Charge" },
+	},
+
+	----------------------------------------------------------------
+	-- SOUNDS  -  paste your own ids. Leave "" for silence.
+	-- Each slot accepts a string, a table with Volume/Pitch, or a list of variations.
+	----------------------------------------------------------------
+	Sounds = {
+		Fire = { Id = "", Volume = 1, PitchVariation = 0.04, RollOffMax = 900 },
+		-- Fire = { {Id="rbxassetid://111"}, {Id="rbxassetid://222"} },  -- random variation example
+		Empty = { Id = "", Volume = 0.8 },       -- dry click
+		Equip = { Id = "", Volume = 0.7 },
+		MagOut = { Id = "", Volume = 0.8 },
+		MagIn = { Id = "", Volume = 0.8 },
+		Charge = { Id = "", Volume = 0.8 },      -- bolt / charging handle
+		Shell = { Id = "", Volume = 0.35, PitchVariation = 0.15, RollOffMax = 60 },   -- brass hitting the ground
+		Hitmarker = { Id = "", Volume = 0.6 },
+		HeadshotHit = { Id = "", Volume = 0.7 },
+		Impact = {
+			Default = { Id = "", Volume = 0.6, PitchVariation = 0.1, RollOffMax = 150 },
+			Concrete = { Id = "", Volume = 0.6, PitchVariation = 0.1, RollOffMax = 150 },
+			Metal = { Id = "", Volume = 0.6, PitchVariation = 0.1, RollOffMax = 150 },
+			Wood = { Id = "", Volume = 0.6, PitchVariation = 0.1, RollOffMax = 150 },
+			Sand = { Id = "", Volume = 0.5, PitchVariation = 0.1, RollOffMax = 120 },
+			Grass = { Id = "", Volume = 0.5, PitchVariation = 0.1, RollOffMax = 120 },
+			Glass = { Id = "", Volume = 0.6, PitchVariation = 0.1, RollOffMax = 150 },
+			Snow = { Id = "", Volume = 0.5, PitchVariation = 0.1, RollOffMax = 120 },
+			Flesh = { Id = "", Volume = 0.6, PitchVariation = 0.1, RollOffMax = 120 },
+		},
+	},
+
+	----------------------------------------------------------------
+	-- PARTICLES / EFFECTS
+	----------------------------------------------------------------
+	Particles = {
+		MuzzleFlash = {
+			Enabled = true,
+			Texture = "rbxasset://textures/particles/fire_main.dds",
+			Color = ColorSequence.new(Color3.fromRGB(255, 244, 200), Color3.fromRGB(255, 150, 50)),
+			Size = seq(1.5, 0.3),
+			Lifetime = NumberRange.new(0.035, 0.06),
+			Count = 3,
+			LightColor = Color3.fromRGB(255, 190, 110),
+			LightBrightness = 5,
+			LightRange = 16,
+			LightTime = 0.05,
+		},
+		MuzzleSparks = {
+			Enabled = true,
+			Texture = "rbxasset://textures/particles/sparkles_main.dds",
+			Color = ColorSequence.new(Color3.fromRGB(255, 235, 170), Color3.fromRGB(255, 120, 30)),
+			Count = 7,
+			Speed = NumberRange.new(25, 55),
+			Lifetime = NumberRange.new(0.08, 0.2),
+			Spread = 22,
+		},
+		MuzzleSmoke = {
+			Enabled = true,
+			Texture = "rbxasset://textures/particles/smoke_main.dds",
+			Color = ColorSequence.new(Color3.fromRGB(175, 175, 175)),
+			Count = 2,
+			Lifetime = NumberRange.new(0.5, 1.1),
+			Size = seq(0.25, 1.3),
+			Transparency = seq(0.72, 0.85, 1),
+		},
+		Shell = {
+			Enabled = true,
+			Color = Color3.fromRGB(205, 160, 60),
+			Size = Vector3.new(0.2, 0.065, 0.065),   -- long axis first
+			Speed = NumberRange.new(11, 17),         -- sideways
+			Up = NumberRange.new(5, 9),
+			Lifetime = 3.5,
+		},
+		Tracer = {
+			Enabled = true,
+			Every = 1,                               -- 1 = every bullet, 3 = every third
+			Color = Color3.fromRGB(255, 220, 140),
+			Width = 0.07,
+			Length = 9,
+			Speed = 1100,                            -- studs/second
+			Transparency = 0.15,
+		},
+		Impact = {
+			Enabled = true,
+			BulletHole = true,
+			HoleSize = 0.32,
+			HoleLifetime = 14,
+			Intensity = 1,                           -- multiply all impact particle counts
+		},
+	},
+}
+
+return Configs
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX3"><Properties><string name="Name">ModelBuilder</string><ProtectedString name="Source"><![CDATA[--[[
+	Produces viewmodels / world models.
+
+	Put your own model in ReplicatedStorage.GunSystem.Models and set  Model = "YourName"  in GunConfigs.
+	Rules for custom models:
+	  * Model must face -Z (barrel points forward, like a Roblox part's front face).
+	  * Set a PrimaryPart (or name one part "Handle").
+	  * Add an Attachment named "Muzzle" at the barrel tip (default orientation, no rotation).
+	  * Add an Attachment named "Eject" at the ejection port; its +X (red) axis is the direction casings fly.
+	    (If either attachment is missing, a guess is generated from the model's bounding box.)
+	  * Arms / hands that should only show in first person: set the Attribute  ViewOnly = true  on those parts.
+	If the model isn't found, a blocky placeholder MP5-style gun with arms is built so everything works out of the box.
+]]
+
+local ModelBuilder = {}
+
+local function addPart(model, handle, name, size, offset, color, rotDeg, material)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	local rot = rotDeg or Vector3.new()
+	p.CFrame = handle.CFrame * CFrame.new(offset) * CFrame.Angles(math.rad(rot.X), math.rad(rot.Y), math.rad(rot.Z))
+	p.Anchored = true
+	p.Parent = model
+	return p
+end
+
+function ModelBuilder.Placeholder()
+	local model = Instance.new("Model")
+	model.Name = "PlaceholderGun"
+
+	local metal = Color3.fromRGB(38, 40, 46)
+	local dark = Color3.fromRGB(24, 25, 29)
+	local sleeve = Color3.fromRGB(40, 66, 108)
+	local glove = Color3.fromRGB(30, 30, 34)
+
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = Vector3.new(0.3, 0.42, 1.5)
+	handle.CFrame = CFrame.new(0, 0, 0)
+	handle.Color = metal
+	handle.Material = Enum.Material.Metal
+	handle.Anchored = true
+	handle.Parent = model
+	model.PrimaryPart = handle
+
+	addPart(model, handle, "Handguard", Vector3.new(0.34, 0.3, 0.85), Vector3.new(0, -0.05, -1.1), dark)
+	addPart(model, handle, "Barrel", Vector3.new(0.1, 0.1, 0.55), Vector3.new(0, 0.04, -1.7), metal, nil, Enum.Material.Metal)
+	addPart(model, handle, "FrontSight", Vector3.new(0.05, 0.15, 0.05), Vector3.new(0, 0.15, -1.9), dark)
+	addPart(model, handle, "RearSight", Vector3.new(0.09, 0.1, 0.1), Vector3.new(0, 0.26, 0.4), dark)
+	addPart(model, handle, "Magazine", Vector3.new(0.2, 0.78, 0.3), Vector3.new(0, -0.58, -0.3), metal, Vector3.new(8, 0, 0), Enum.Material.Metal)
+	addPart(model, handle, "Grip", Vector3.new(0.22, 0.55, 0.26), Vector3.new(0, -0.45, 0.4), dark, Vector3.new(-14, 0, 0))
+	addPart(model, handle, "Stock", Vector3.new(0.2, 0.26, 0.85), Vector3.new(0, -0.02, 1.15), dark)
+	addPart(model, handle, "ChargingHandle", Vector3.new(0.12, 0.08, 0.3), Vector3.new(-0.2, 0.1, -0.55), metal)
+
+	-- first-person arms (only visible in the viewmodel)
+	local la = addPart(model, handle, "LeftArm", Vector3.new(0.36, 0.36, 1.5), Vector3.new(-0.32, -0.42, -0.55), sleeve, Vector3.new(-6, -14, 0))
+	local lh = addPart(model, handle, "LeftHand", Vector3.new(0.3, 0.3, 0.4), Vector3.new(-0.18, -0.2, -1.15), glove, Vector3.new(0, -8, 0))
+	local ra = addPart(model, handle, "RightArm", Vector3.new(0.38, 0.38, 1.7), Vector3.new(0.3, -0.85, 1.05), sleeve, Vector3.new(26, 8, 0))
+	local rh = addPart(model, handle, "RightHand", Vector3.new(0.3, 0.3, 0.36), Vector3.new(0.05, -0.5, 0.4), glove)
+	for _, p in ipairs({ la, lh, ra, rh }) do
+		p:SetAttribute("ViewOnly", true)
+	end
+
+	local muzzle = Instance.new("Attachment")
+	muzzle.Name = "Muzzle"
+	muzzle.Position = Vector3.new(0, 0.04, -2.0)
+	muzzle.Parent = handle
+
+	local eject = Instance.new("Attachment")
+	eject.Name = "Eject"
+	eject.Position = Vector3.new(0.17, 0.1, -0.15)
+	eject.Parent = handle
+
+	return model
+end
+
+local function ensurePrimary(model)
+	if model.PrimaryPart then
+		return model.PrimaryPart
+	end
+	local h = model:FindFirstChild("Handle", true)
+	if h and h:IsA("BasePart") then
+		model.PrimaryPart = h
+		return h
+	end
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") then
+			model.PrimaryPart = d
+			return d
+		end
+	end
+	return nil
+end
+
+local function ensureAttachments(model)
+	local primary = ensurePrimary(model)
+	if not primary then
+		return
+	end
+	local cf, size = model:GetBoundingBox()
+	local rel = primary.CFrame:ToObjectSpace(cf)
+	if not model:FindFirstChild("Muzzle", true) then
+		local a = Instance.new("Attachment")
+		a.Name = "Muzzle"
+		a.Position = rel.Position + Vector3.new(0, 0, -size.Z / 2)
+		a.Parent = primary
+	end
+	if not model:FindFirstChild("Eject", true) then
+		local a = Instance.new("Attachment")
+		a.Name = "Eject"
+		a.Position = rel.Position + Vector3.new(size.X / 4, size.Y / 4, -size.Z * 0.1)
+		a.Parent = primary
+	end
+end
+
+-- forWorld = true -> third-person model (strips ViewOnly parts, unanchored later by the server)
+function ModelBuilder.Get(cfg, forWorld)
+	local models = script.Parent:FindFirstChild("Models")
+	local name = (forWorld and cfg.WorldModel) or cfg.Model
+	local src = models and name and models:FindFirstChild(name)
+
+	local model
+	if src and src:IsA("Model") then
+		model = src:Clone()
+	elseif src and src:IsA("BasePart") then
+		model = Instance.new("Model")
+		local c = src:Clone()
+		c.Parent = model
+		model.PrimaryPart = c
+	else
+		model = ModelBuilder.Placeholder()
+	end
+
+	if forWorld then
+		for _, d in ipairs(model:GetDescendants()) do
+			if d:GetAttribute("ViewOnly") then
+				d:Destroy()
+			end
+		end
+	end
+
+	ensureAttachments(model)
+
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.Massless = true
+			d.CastShadow = forWorld
+			d.Anchored = true
+		end
+	end
+
+	-- ModelOffset lets you fix models that don't face -Z (pivot = PrimaryPart * ModelOffset)
+	if cfg.ModelOffset and model.PrimaryPart then
+		model.PrimaryPart.PivotOffset = cfg.ModelOffset
+	end
+
+	model.Name = forWorld and "GunWorldModel" or "GunViewModel"
+	return model
+end
+
+return ModelBuilder
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX4"><Properties><string name="Name">Settings</string><ProtectedString name="Source"><![CDATA[--[[
+	GLOBAL SETTINGS  (edit freely)
+	Gun-specific stuff (damage, sounds, models, particles...) lives in GunConfigs.
+]]
+
+return {
+	-- Guns every player receives on spawn. Use the keys from GunConfigs.
+	-- (You can also drop your own Tool into StarterPack and give it a "GunId" string attribute.)
+	GiveOnSpawn = { "MP5A3" },
+
+	-- First person is required for the viewmodel. Leave true unless you have your own camera.
+	ForceFirstPerson = true,
+
+	-- Gameplay
+	FriendlyFire = false,          -- false = teammates take no damage
+	TagHumanoids = true,           -- adds the legacy "creator" tag so kills credit the shooter
+	ReplicationRadius = 700,       -- other players only see shots within this many studs
+
+	-- Client visuals
+	ShowCrosshair = true,
+	ShowHitmarker = true,
+	MaxShellsAlive = 40,           -- brass casings kept in the world at once
+	MaxBulletHoles = 60,
+
+	-- Mobile
+	ForceMobileUI = false,         -- true = always show touch buttons (handy for testing in Studio)
+	Mobile = {
+		Scale = 1,                 -- multiply all button sizes
+		-- Positions are UDim2 offsets from the bottom-right corner of the screen.
+		FirePosition   = UDim2.new(1, -210, 1, -110),
+		ReloadPosition = UDim2.new(1, -300, 1, -215),
+		AimPosition    = UDim2.new(1, -125, 1, -225),
+		ModePosition   = UDim2.new(1, -395, 1, -120),
+	},
+
+	Debug = false,
+}
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX5"><Properties><string name="Name">SoundPlayer</string><ProtectedString name="Source"><![CDATA[--[[
+	Plays sound definitions from GunConfigs.
+
+	A definition can be:
+	  "rbxassetid://123"                                  -- just an id
+	  { Id = "rbxassetid://123", Volume = 1, Pitch = 1, PitchVariation = 0.05, RollOffMax = 400 }
+	  { {Id = ...}, {Id = ...} }                          -- list = random variation each time
+	Empty / missing ids are silently ignored, so you can leave slots blank.
+]]
+
+local Debris = game:GetService("Debris")
+local SoundService = game:GetService("SoundService")
+local ContentProvider = game:GetService("ContentProvider")
+
+local SoundPlayer = {}
+
+local function resolve(def)
+	if def == nil then
+		return nil
+	end
+	if type(def) == "string" then
+		def = { Id = def }
+	end
+	if def[1] ~= nil then
+		def = def[math.random(1, #def)]
+		if type(def) == "string" then
+			def = { Id = def }
+		end
+	end
+	if def.Id == nil or def.Id == "" or def.Id == "rbxassetid://0" then
+		return nil
+	end
+	return def
+end
+
+local function make(def, parent)
+	local s = Instance.new("Sound")
+	s.SoundId = def.Id
+	s.Volume = def.Volume or 1
+	local variation = def.PitchVariation or 0
+	s.PlaybackSpeed = (def.Pitch or 1) * (1 + (math.random() * 2 - 1) * variation)
+	s.RollOffMode = Enum.RollOffMode.InverseTapered
+	s.RollOffMinDistance = def.RollOffMin or 10
+	s.RollOffMaxDistance = def.RollOffMax or 350
+	s.Parent = parent
+	s:Play()
+	Debris:AddItem(s, 10)
+	return s
+end
+
+-- Non-positional (your own gun, UI sounds)
+function SoundPlayer.Play2D(defOrList)
+	local def = resolve(defOrList)
+	if not def then
+		return nil
+	end
+	return make(def, SoundService)
+end
+
+-- Positional: parent is an Attachment or BasePart
+function SoundPlayer.Play3D(defOrList, parent)
+	local def = resolve(defOrList)
+	if not def or not parent then
+		return nil
+	end
+	return make(def, parent)
+end
+
+-- Optional: call once to preload every sound in a config
+function SoundPlayer.Preload(cfg)
+	local ids = {}
+	local function scan(t)
+		if type(t) ~= "table" then
+			return
+		end
+		if type(t.Id) == "string" and t.Id ~= "" then
+			local s = Instance.new("Sound")
+			s.SoundId = t.Id
+			table.insert(ids, s)
+		end
+		for _, v in pairs(t) do
+			if type(v) == "string" and string.sub(v, 1, 13) == "rbxassetid://" and v ~= "rbxassetid://0" then
+				local s = Instance.new("Sound")
+				s.SoundId = v
+				table.insert(ids, s)
+			elseif type(v) == "table" then
+				scan(v)
+			end
+		end
+	end
+	scan(cfg.Sounds)
+	if #ids > 0 then
+		task.spawn(function()
+			pcall(function()
+				ContentProvider:PreloadAsync(ids)
+			end)
+			for _, s in ipairs(ids) do
+				s:Destroy()
+			end
+		end)
+	end
+end
+
+return SoundPlayer
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX6"><Properties><string name="Name">Spring</string><ProtectedString name="Source"><![CDATA[--[[
+	Tiny damped spring used for recoil, sway and camera kick.
+	Spring:Kick(vector) pushes the spring so it PEAKS at roughly that displacement
+	(degrees or studs, whatever you are springing) and then settles back to the target.
+]]
+
+local Spring = {}
+Spring.__index = Spring
+
+function Spring.new(mass, force, damping, speed)
+	return setmetatable({
+		Mass = mass or 1,
+		Force = force or 60,
+		Damping = damping or 10,
+		Speed = speed or 2,
+		Position = Vector3.new(),
+		Velocity = Vector3.new(),
+		Target = Vector3.new(),
+	}, Spring)
+end
+
+function Spring:Kick(peak)
+	self.Velocity = self.Velocity + peak * math.sqrt(self.Force / self.Mass) / 0.6
+end
+
+function Spring:Update(dt)
+	dt = math.min(dt, 1 / 30)
+	local h = dt * self.Speed / 2
+	for _ = 1, 2 do
+		local accel = ((self.Target - self.Position) * self.Force - self.Velocity * self.Damping) / self.Mass
+		self.Velocity = self.Velocity + accel * h
+		self.Position = self.Position + self.Velocity * h
+	end
+	return self.Position
+end
+
+function Spring:Reset()
+	self.Position = Vector3.new()
+	self.Velocity = Vector3.new()
+end
+
+return Spring
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX7"><Properties><string name="Name">Models</string></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX1008"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX1006"><Properties><string name="Name">StarterPlayerScripts</string></Properties></Item><Item class="StarterCharacterScripts" referent="RBX1007"><Properties><string name="Name">StarterCharacterScripts</string></Properties></Item></Item><Item class="StarterGui" referent="RBX1009"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="StarterPack" referent="RBX1010"><Properties><string name="Name">StarterPack</string></Properties></Item></roblox>
