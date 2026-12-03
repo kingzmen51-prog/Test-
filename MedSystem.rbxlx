@@ -1,0 +1,497 @@
+<roblox version="4"><Item class="Workspace" referent="RBX39"><Properties><string name="Name">Workspace</string></Properties><Item class="Part" referent="RBX1"><Properties><string name="Name">Baseplate</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>0</X><Y>-8</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>512</X><Y>16</Y><Z>512</Z></Vector3><Color3uint8 name="Color3uint8">4284116560</Color3uint8></Properties></Item><Item class="SpawnLocation" referent="RBX2"><Properties><string name="Name">SpawnLocation</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>8</Z></Vector3><Color3uint8 name="Color3uint8">4288716965</Color3uint8></Properties></Item><Item class="Part" referent="RBX3"><Properties><string name="Name">Loot_Bandage</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-15</X><Y>0.6</Y><Z>-16</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>1.5</X><Y>1.2</Y><Z>1.5</Z></Vector3><Color3uint8 name="Color3uint8">4288687405</Color3uint8><BinaryString name="AttributesSerialize">AQAAAAQAAABJdGVtAgcAAABCYW5kYWdl</BinaryString></Properties></Item><Item class="Part" referent="RBX4"><Properties><string name="Name">Loot_Tourniquet</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-10</X><Y>0.6</Y><Z>-16</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>1.5</X><Y>1.2</Y><Z>1.5</Z></Vector3><Color3uint8 name="Color3uint8">4288687405</Color3uint8><BinaryString name="AttributesSerialize">AQAAAAQAAABJdGVtAgoAAABUb3VybmlxdWV0</BinaryString></Properties></Item><Item class="Part" referent="RBX5"><Properties><string name="Name">Loot_SurgicalKit</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-5</X><Y>0.6</Y><Z>-16</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>1.5</X><Y>1.2</Y><Z>1.5</Z></Vector3><Color3uint8 name="Color3uint8">4288687405</Color3uint8><BinaryString name="AttributesSerialize">AQAAAAQAAABJdGVtAgsAAABTdXJnaWNhbEtpdA==</BinaryString></Properties></Item><Item class="Part" referent="RBX6"><Properties><string name="Name">Loot_Splint</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.6</Y><Z>-16</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>1.5</X><Y>1.2</Y><Z>1.5</Z></Vector3><Color3uint8 name="Color3uint8">4288687405</Color3uint8><BinaryString name="AttributesSerialize">AQAAAAQAAABJdGVtAgYAAABTcGxpbnQ=</BinaryString></Properties></Item><Item class="Part" referent="RBX7"><Properties><string name="Name">Loot_BurnGel</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>5</X><Y>0.6</Y><Z>-16</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>1.5</X><Y>1.2</Y><Z>1.5</Z></Vector3><Color3uint8 name="Color3uint8">4288687405</Color3uint8><BinaryString name="AttributesSerialize">AQAAAAQAAABJdGVtAgcAAABCdXJuR2Vs</BinaryString></Properties></Item><Item class="Part" referent="RBX8"><Properties><string name="Name">Loot_Painkillers</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>10</X><Y>0.6</Y><Z>-16</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>1.5</X><Y>1.2</Y><Z>1.5</Z></Vector3><Color3uint8 name="Color3uint8">4288687405</Color3uint8><BinaryString name="AttributesSerialize">AQAAAAQAAABJdGVtAgsAAABQYWlua2lsbGVycw==</BinaryString></Properties></Item><Item class="Part" referent="RBX9"><Properties><string name="Name">Loot_BloodBag</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>15</X><Y>0.6</Y><Z>-16</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>1.5</X><Y>1.2</Y><Z>1.5</Z></Vector3><Color3uint8 name="Color3uint8">4288687405</Color3uint8><BinaryString name="AttributesSerialize">AQAAAAQAAABJdGVtAggAAABCbG9vZEJhZw==</BinaryString></Properties></Item><Item class="Part" referent="RBX10"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>0.5</Y><Z>10</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX11"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>1.5</Y><Z>8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX12"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>2.5</Y><Z>6</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX13"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>3.5</Y><Z>4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX14"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>4.5</Y><Z>2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX15"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>5.5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX16"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>6.5</Y><Z>-2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX17"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>7.5</Y><Z>-4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX18"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>8.5</Y><Z>-6</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX19"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>9.5</Y><Z>-8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX20"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>10.5</Y><Z>-10</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX21"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>11.5</Y><Z>-12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX22"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>12.5</Y><Z>-14</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX23"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>13.5</Y><Z>-16</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX24"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>14.5</Y><Z>-18</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX25"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>15.5</Y><Z>-20</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX26"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>16.5</Y><Z>-22</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX27"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>17.5</Y><Z>-24</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX28"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>18.5</Y><Z>-26</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX29"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>19.5</Y><Z>-28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX30"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>20.5</Y><Z>-30</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX31"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>21.5</Y><Z>-32</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX32"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>22.5</Y><Z>-34</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX33"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>23.5</Y><Z>-36</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX34"><Properties><string name="Name">Step</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>24.5</Y><Z>-38</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>1</Y><Z>2</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item><Item class="Part" referent="RBX35"><Properties><string name="Name">Ledge</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22</X><Y>24.5</Y><Z>-44</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>12</X><Y>1</Y><Z>12</Z></Vector3><Color3uint8 name="Color3uint8">4286085245</Color3uint8></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX40"><Properties><string name="Name">ReplicatedStorage</string></Properties></Item><Item class="ServerScriptService" referent="RBX41"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX38"><Properties><string name="Name">MedServer</string><ProtectedString name="Source">local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local SS = game:GetService("ServerStorage")
+local RunService = game:GetService("RunService")
+
+local configModule = script:WaitForChild("MedConfig")
+local clientTemplate = script:WaitForChild("MedClient")
+local C = require(configModule)
+configModule.Parent = RS
+
+local function make(class, name, parent)
+	local o = Instance.new(class)
+	o.Name = name
+	o.Parent = parent
+	return o
+end
+
+local sync = make("RemoteEvent", "MedSync", RS)
+local action = make("RemoteEvent", "MedAction", RS)
+local woundEvent = make("BindableEvent", "MedWound", SS)
+
+local data = {}
+local nextId = 0
+
+local function weight(inv)
+	local total = 0
+	for item, n in pairs(inv) do total += C.ITEMS[item].weight * n end
+	return total
+end
+
+local function send(p)
+	local d = data[p]
+	if d then
+		sync:FireClient(p, {wounds = d.wounds, inv = d.inv, blood = d.blood,
+			pain = d.pain, weight = weight(d.inv)})
+	end
+end
+
+local function humanoidOf(p)
+	local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+	if h and h.Health &gt; 0 then return h end
+	return nil
+end
+
+local function addWound(p, part, kind, severity)
+	local d = data[p]
+	if not d or not C.WOUNDS[kind] or not table.find(C.PARTS, part) then return end
+	if #d.wounds &gt;= 20 then return end
+	nextId += 1
+	table.insert(d.wounds, {id = nextId, part = part, kind = kind,
+		severity = math.clamp(tonumber(severity) or 1, 0.5, 2), bleeding = C.WOUNDS[kind].bleed &gt; 0})
+end
+
+local function damage(p, amount)
+	local h, d = humanoidOf(p), data[p]
+	if h and d then
+		d.ignore = true
+		h:TakeDamage(amount)
+		d.lastHealth = h.Health
+		d.ignore = false
+	end
+end
+
+-- Other server scripts: game.ServerStorage.MedWound:Fire(player, "Torso", "Gunshot", 1, 25)
+woundEvent.Event:Connect(function(p, part, kind, severity, dmg)
+	if not humanoidOf(p) then return end
+	addWound(p, part, kind, severity)
+	if dmg then damage(p, dmg) end
+	send(p)
+end)
+
+local function randomPart() return C.PARTS[math.random(#C.PARTS)] end
+
+local function onCharacter(p, char)
+	local h = char:WaitForChild("Humanoid")
+	local d = {wounds = {}, inv = table.clone(C.STARTER), blood = 100, pain = 0,
+		relief = 0, lastHealth = h.Health, lastUse = 0}
+	data[p] = d
+	h.BreakJointsOnDeath = true
+
+	-- remove Roblox's automatic healing
+	task.spawn(function()
+		local regen = char:WaitForChild("Health", 5)
+		if regen and regen:IsA("Script") then regen:Destroy() end
+	end)
+
+	-- fall damage (uses velocity, which replicates reliably to the server)
+	task.spawn(function()
+		local root = char:WaitForChild("HumanoidRootPart")
+		local fastest = 0
+		while char.Parent and h.Health &gt; 0 do
+			local vy = root.AssemblyLinearVelocity.Y
+			if vy &lt; fastest then
+				fastest = vy
+			elseif vy &gt; -10 then
+				local fall = fastest * fastest / (2 * workspace.Gravity)
+				fastest = 0
+				if fall &gt; 18 then
+					local leg = math.random(2) == 1 and "LeftLeg" or "RightLeg"
+					addWound(p, leg, fall &gt; 30 and "Fracture" or "Bruise", 1)
+					damage(p, (fall - 15) * 1.5)
+					send(p)
+				end
+			end
+			RunService.Heartbeat:Wait()
+		end
+	end)
+
+	-- any other damage source also leaves a wound
+	h.HealthChanged:Connect(function(new)
+		local lost = d.lastHealth - new
+		d.lastHealth = new
+		if not d.ignore and lost &gt;= 5 and new &gt; 0 then
+			local kind = lost &gt;= 40 and "DeepCut" or lost &gt;= 15 and "Cut" or "Bruise"
+			addWound(p, randomPart(), kind, 1)
+			send(p)
+		end
+	end)
+	send(p)
+end
+
+local function onPlayer(p)
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "MedGui"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 5
+	clientTemplate:Clone().Parent = gui
+	gui.Parent = p:WaitForChild("PlayerGui")
+	p.CharacterAdded:Connect(function(c) onCharacter(p, c) end)
+	if p.Character then task.spawn(onCharacter, p, p.Character) end
+end
+
+Players.PlayerAdded:Connect(onPlayer)
+for _, p in Players:GetPlayers() do task.spawn(onPlayer, p) end
+Players.PlayerRemoving:Connect(function(p) data[p] = nil end)
+
+action.OnServerEvent:Connect(function(p, what, a, b)
+	local d, h = data[p], humanoidOf(p)
+	if what == "Ready" then send(p) return end
+	if not d or not h then return end
+
+	if what == "Test" and RunService:IsStudio() then
+		local kinds = {"Bruise", "Cut", "DeepCut", "Gunshot", "Fracture", "Burn"}
+		addWound(p, randomPart(), kinds[math.random(#kinds)], 1)
+		damage(p, 12)
+	elseif what == "Use" then
+		if type(a) ~= "string" then return end
+		local item = C.ITEMS[a]
+		if not item or (d.inv[a] or 0) &lt; 1 or os.clock() - d.lastUse &lt; 1 then return end
+		local used = false
+		if a == "Painkillers" then
+			d.relief = 60
+			used = true
+		elseif a == "BloodBag" then
+			if d.blood &lt; 100 then d.blood = math.min(100, d.blood + 40) used = true end
+		else
+			for i, w in ipairs(d.wounds) do
+				if w.id == b then
+					if item.stopsBleed then
+						if w.bleeding and w.part:match("Arm") or w.bleeding and w.part:match("Leg") then
+							w.bleeding = false
+							used = true
+						end
+					elseif item.treats[w.kind] then
+						table.remove(d.wounds, i)
+						h.Health = math.min(h.MaxHealth, h.Health + 10)
+						used = true
+					end
+					break
+				end
+			end
+		end
+		if used then
+			d.inv[a] -= 1
+			if d.inv[a] == 0 then d.inv[a] = nil end
+			d.lastUse = os.clock()
+		end
+	elseif what == "Drop" then
+		if type(a) ~= "string" or (d.inv[a] or 0) &lt; 1 then return end
+		local root = p.Character:FindFirstChild("HumanoidRootPart")
+		if not root then return end
+		d.inv[a] -= 1
+		if d.inv[a] == 0 then d.inv[a] = nil end
+		local box = Instance.new("Part")
+		box.Name = "Loot_" .. a
+		box.Size = Vector3.new(1.2, 0.8, 1.2)
+		box.Color = Color3.fromRGB(150, 40, 40)
+		box.CFrame = root.CFrame * CFrame.new(0, 0, -4)
+		box:SetAttribute("Item", a)
+		box.Parent = workspace
+	end
+	send(p)
+end)
+
+-- Any Part in workspace with a string attribute "Item" becomes loot
+local function setupLoot(part)
+	if not part:IsA("BasePart") then return end
+	local id = part:GetAttribute("Item")
+	if not id or not C.ITEMS[id] or part:FindFirstChild("LootPrompt") then return end
+	local prompt = make("ProximityPrompt", "LootPrompt", part)
+	prompt.ActionText = "Pick up"
+	prompt.ObjectText = C.ITEMS[id].name
+	local taken = false
+	prompt.Triggered:Connect(function(p)
+		local d = data[p]
+		if taken or not d or not humanoidOf(p) then return end
+		if weight(d.inv) + C.ITEMS[id].weight &gt; C.MAX_WEIGHT then return end
+		taken = true
+		d.inv[id] = (d.inv[id] or 0) + 1
+		part:Destroy()
+		send(p)
+	end)
+end
+workspace.DescendantAdded:Connect(function(o) task.defer(setupLoot, o) end)
+for _, o in workspace:GetDescendants() do setupLoot(o) end
+
+-- simulation tick (once per second)
+while true do
+	task.wait(1)
+	for p, d in pairs(data) do
+		local h = humanoidOf(p)
+		if not h then continue end
+		local bleed, pain, legs = 0, 0, false
+		for _, w in ipairs(d.wounds) do
+			local info = C.WOUNDS[w.kind]
+			if w.bleeding then
+				bleed += info.bleed * w.severity
+				if w.kind == "Cut" and math.random() &lt; 0.03 then w.bleeding = false end -- clotting
+			end
+			pain += info.pain * w.severity
+			if w.kind == "Fracture" and w.part:match("Leg") then legs = true end
+		end
+		if bleed &gt; 0 then
+			d.blood = math.max(0, d.blood - bleed)
+		else
+			d.blood = math.min(100, d.blood + 0.2)
+		end
+		d.relief = math.max(0, d.relief - 1)
+		d.pain = math.clamp(pain - (d.relief &gt; 0 and 50 or 0), 0, 100)
+		h.WalkSpeed = legs and 7 or (d.blood &lt; 60 and 11 or 16)
+		if d.blood &lt;= 30 then
+			h.Health = 0
+		elseif d.blood &lt; 60 then
+			damage(p, 2)
+		end
+		send(p)
+	end
+end
+</ProtectedString></Properties><Item class="ModuleScript" referent="RBX36"><Properties><string name="Name">MedConfig</string><ProtectedString name="Source">local C = {}
+
+-- Upload heart.png to Roblox, then paste its id here: "rbxassetid://123456"
+C.HEART_IMAGE = ""
+C.MAX_WEIGHT = 10
+
+C.PARTS = {"Head", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg"}
+
+-- bleed = blood lost per second at severity 1
+C.WOUNDS = {
+	Bruise   = {name = "Bruise",        bleed = 0,   pain = 5},
+	Cut      = {name = "Laceration",    bleed = 0.4, pain = 10},
+	DeepCut  = {name = "Deep Wound",    bleed = 1.0, pain = 20},
+	Gunshot  = {name = "Gunshot Wound", bleed = 1.6, pain = 35},
+	Fracture = {name = "Fracture",      bleed = 0,   pain = 30},
+	Burn     = {name = "Burn",          bleed = 0,   pain = 25},
+}
+
+C.ITEMS = {
+	Bandage     = {name = "Bandage",     weight = 0.5, treats = {Cut = true, Bruise = true}},
+	Tourniquet  = {name = "Tourniquet",  weight = 0.5, limbOnly = true, stopsBleed = true},
+	SurgicalKit = {name = "Surgical Kit",weight = 2,   treats = {DeepCut = true, Gunshot = true}},
+	Splint      = {name = "Splint",      weight = 1.5, treats = {Fracture = true}},
+	BurnGel     = {name = "Burn Gel",    weight = 0.5, treats = {Burn = true}},
+	Painkillers = {name = "Painkillers", weight = 0.2, self = true},
+	BloodBag    = {name = "Blood Bag",   weight = 1,   self = true},
+}
+
+C.STARTER = {Bandage = 3, Tourniquet = 1, SurgicalKit = 1, Splint = 1, Painkillers = 1}
+
+return C
+</ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX37"><Properties><string name="Name">MedClient</string><ProtectedString name="Source">local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+
+local C = require(RS:WaitForChild("MedConfig"))
+local sync = RS:WaitForChild("MedSync")
+local action = RS:WaitForChild("MedAction")
+local player = Players.LocalPlayer
+local gui = script.Parent
+
+local state = {wounds = {}, inv = {}, blood = 100, pain = 0, weight = 0}
+local selectedPart = "Torso"
+local selectedWound = nil
+
+local DARK = Color3.fromRGB(18, 18, 20)
+local MID = Color3.fromRGB(40, 40, 45)
+local RED = Color3.fromRGB(200, 35, 45)
+local WHITE = Color3.fromRGB(235, 235, 235)
+
+local function new(class, props, parent)
+	local o = Instance.new(class)
+	for k, v in pairs(props) do o[k] = v end
+	o.Parent = parent
+	return o
+end
+local function round(o, r) new("UICorner", {CornerRadius = UDim.new(0, r or 8)}, o) end
+local function text(class, str, pos, size, parent)
+	local o = new(class, {Text = str, Position = pos, Size = size, BackgroundColor3 = MID,
+		BorderSizePixel = 0, TextColor3 = WHITE, Font = Enum.Font.GothamMedium,
+		TextSize = 14, TextWrapped = true}, parent)
+	round(o, 6)
+	return o
+end
+
+-- HEART BUTTON
+local useImage = C.HEART_IMAGE ~= ""
+local holder = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 60, 0.5, 0),
+	Size = UDim2.fromOffset(80, 80), BackgroundTransparency = 1}, gui)
+local heart = new(useImage and "ImageButton" or "TextButton", {Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1}, holder)
+if useImage then
+	heart.Image = C.HEART_IMAGE
+	heart.ScaleType = Enum.ScaleType.Fit
+else
+	heart.Text = "♥"
+	heart.TextScaled = true
+end
+local scale = new("UIScale", {}, holder)
+local bpmLabel = text("TextLabel", "", UDim2.new(0, 20, 0.5, 45), UDim2.fromOffset(80, 20), gui)
+bpmLabel.BackgroundTransparency = 1
+bpmLabel.TextStrokeTransparency = 0.4
+
+-- MAIN PANEL
+local panel = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(640, 400), BackgroundColor3 = DARK, Visible = false}, gui)
+round(panel, 12)
+local panelScale = new("UIScale", {}, panel)
+local function fit()
+	local v = workspace.CurrentCamera.ViewportSize
+	panelScale.Scale = math.min(1, (v.X - 20) / 640, (v.Y - 80) / 400)
+end
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+fit()
+
+local status = text("TextLabel", "", UDim2.fromOffset(10, 8), UDim2.fromOffset(570, 28), panel)
+local close = text("TextButton", "X", UDim2.fromOffset(596, 8), UDim2.fromOffset(34, 28), panel)
+
+-- SILHOUETTE (blocky avatar shape)
+local body = new("Frame", {Position = UDim2.fromOffset(10, 46), Size = UDim2.fromOffset(200, 344),
+	BackgroundColor3 = MID}, panel)
+round(body)
+local layout = {
+	Head     = {72, 14, 56, 56, 26},
+	Torso    = {58, 76, 84, 120, 10},
+	LeftArm  = {18, 76, 36, 124, 14},
+	RightArm = {146, 76, 36, 124, 14},
+	LeftLeg  = {58, 200, 40, 132, 12},
+	RightLeg = {102, 200, 40, 132, 12},
+}
+local regions = {}
+local render
+for name, r in pairs(layout) do
+	local b = new("TextButton", {Position = UDim2.fromOffset(r[1], r[2]), Size = UDim2.fromOffset(r[3], r[4]),
+		BackgroundColor3 = Color3.new(0, 0, 0), Text = "", AutoButtonColor = false, ClipsDescendants = true}, body)
+	round(b, r[5])
+	local stroke = new("UIStroke", {Color = WHITE, Thickness = 2,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, b)
+	regions[name] = {button = b, stroke = stroke}
+	b.Activated:Connect(function()
+		selectedPart, selectedWound = name, nil
+		render()
+	end)
+end
+
+local function list(x, w, title)
+	text("TextLabel", title, UDim2.fromOffset(x, 46), UDim2.fromOffset(w, 24), panel)
+	local s = new("ScrollingFrame", {Position = UDim2.fromOffset(x, 76), Size = UDim2.fromOffset(w, 314),
+		BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4}, panel)
+	new("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, s)
+	return s
+end
+local woundList = list(220, 200, "WOUNDS")
+local invList = list(430, 200, "INVENTORY")
+
+local function clear(s)
+	for _, c in s:GetChildren() do
+		if c:IsA("GuiObject") then c:Destroy() end
+	end
+end
+
+local signature = ""
+function render()
+	status.Text = string.format("Blood %d%%   Pain %d   Weight %.1f/%d",
+		math.floor(state.blood), math.floor(state.pain), state.weight, C.MAX_WEIGHT)
+	-- only rebuild buttons when something changed, so taps are not lost
+	local parts = {selectedPart, tostring(selectedWound)}
+	for _, w in ipairs(state.wounds) do table.insert(parts, w.id .. w.part .. tostring(w.bleeding)) end
+	for id in pairs(C.ITEMS) do table.insert(parts, id .. (state.inv[id] or 0)) end
+	local sig = table.concat(parts, "|")
+	if sig == signature then return end
+	signature = sig
+
+	for name, r in pairs(regions) do
+		clear(r.button)
+		local total, n = 0, 0
+		for _, w in ipairs(state.wounds) do
+			if w.part == name then
+				total += C.WOUNDS[w.kind].pain * w.severity
+				n += 1
+				-- wound mark on the silhouette
+				local mark = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.3 + (w.id * 0.37) % 0.4, 0.2 + (w.id * 0.23) % 0.6),
+					Size = w.kind:match("Cut") and UDim2.fromOffset(22, 5) or UDim2.fromOffset(12, 12),
+					Rotation = (w.id * 47) % 180, BorderSizePixel = 0,
+					BackgroundColor3 = w.kind == "Bruise" and Color3.fromRGB(110, 60, 150)
+						or w.kind == "Burn" and Color3.fromRGB(230, 120, 30)
+						or w.kind == "Fracture" and Color3.fromRGB(240, 220, 90) or RED}, r.button)
+				round(mark, w.kind == "Gunshot" and 10 or 3)
+			end
+		end
+		r.button.BackgroundColor3 = Color3.new(0, 0, 0):Lerp(Color3.fromRGB(90, 10, 15), math.min(1, total / 60))
+		r.stroke.Color = name == selectedPart and Color3.fromRGB(90, 180, 255) or (n &gt; 0 and RED or WHITE)
+	end
+
+	clear(woundList)
+	local found = false
+	for _, w in ipairs(state.wounds) do
+		if w.part == selectedPart then
+			found = true
+			local label = C.WOUNDS[w.kind].name .. (w.bleeding and "  (BLEEDING)" or "")
+			local b = text("TextButton", label, UDim2.new(), UDim2.new(1, -8, 0, 40), woundList)
+			if w.id == selectedWound then b.BackgroundColor3 = Color3.fromRGB(45, 90, 140) end
+			b.Activated:Connect(function() selectedWound = w.id render() end)
+		end
+	end
+	if not found then
+		text("TextLabel", selectedPart .. ": no wounds", UDim2.new(), UDim2.new(1, -8, 0, 40), woundList)
+	end
+
+	clear(invList)
+	for id, info in pairs(C.ITEMS) do
+		local n = state.inv[id]
+		if n then
+			local row = new("Frame", {Size = UDim2.new(1, -8, 0, 40), BackgroundTransparency = 1}, invList)
+			local use = text("TextButton", info.name .. " x" .. n, UDim2.new(), UDim2.new(1, -48, 1, 0), row)
+			local drop = text("TextButton", "Drop", UDim2.new(1, -44, 0, 0), UDim2.new(0, 44, 1, 0), row)
+			use.Activated:Connect(function()
+				if info.self or selectedWound then action:FireServer("Use", id, selectedWound) end
+			end)
+			drop.Activated:Connect(function() action:FireServer("Drop", id) end)
+		end
+	end
+end
+
+local function toggle()
+	panel.Visible = not panel.Visible
+	render()
+end
+heart.Activated:Connect(toggle)
+close.Activated:Connect(toggle)
+UIS.InputBegan:Connect(function(input, typing)
+	if typing then return end
+	if input.KeyCode == Enum.KeyCode.M then
+		toggle()
+	elseif input.KeyCode == Enum.KeyCode.T and RunService:IsStudio() then
+		action:FireServer("Test")
+	end
+end)
+
+sync.OnClientEvent:Connect(function(s)
+	state = s
+	render()
+end)
+action:FireServer("Ready")
+
+-- HEARTBEAT: faster the more hurt you are
+local color = Lighting:FindFirstChild("MedColor") or new("ColorCorrectionEffect", {Name = "MedColor"}, Lighting)
+local phase = 0
+local function pulse(t, at) return math.exp(-((t - at) / 0.05) ^ 2) end
+RunService.RenderStepped:Connect(function(dt)
+	local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local alive = h ~= nil and h.Health &gt; 0
+	local hurt = alive and 1 - h.Health / h.MaxHealth or 0
+	local bpm = alive and math.clamp(65 + hurt * 90 + (100 - state.blood) * 0.8 + state.pain * 0.3, 65, 190) or 0
+	phase = (phase + dt * bpm / 60) % 1
+	local beat = alive and pulse(phase, 0.1) + 0.6 * pulse(phase, 0.32) or 0 -- "lub-dub"
+	scale.Scale = 1 + beat * 0.25
+	local tint = alive and Color3.fromRGB(120, 15, 25):Lerp(Color3.fromRGB(255, 45, 55), math.min(1, beat))
+		or Color3.fromRGB(90, 90, 90)
+	if useImage then heart.ImageColor3 = tint else heart.TextColor3 = tint end
+	bpmLabel.Text = math.floor(bpm) .. " BPM"
+	color.Saturation = alive and -math.clamp((100 - state.blood) / 60, 0, 0.9) or 0
+	color.Contrast = alive and state.pain / 500 * beat or 0
+end)
+</ProtectedString></Properties></Item></Item></Item><Item class="Lighting" referent="RBX42"><Properties><string name="Name">Lighting</string></Properties></Item></roblox>
