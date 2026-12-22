@@ -1,0 +1,1335 @@
+<roblox version="4"><Item class="Script" referent="RBX5"><Properties><string name="Name">Frostwing</string><ProtectedString name="Source"><![CDATA[-- Server: planes, weapons, drones, missiles, crashes, cash and quests.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Debris = game:GetService("Debris")
+local DataStoreService = game:GetService("DataStoreService")
+
+-- one folder to install: share the modules and start the client from here
+local Shared = Instance.new("Folder")
+Shared.Name = "FrostwingShared"
+script:WaitForChild("Config").Parent = Shared
+script:WaitForChild("PlaneBuilder").Parent = Shared
+Shared.Parent = ReplicatedStorage
+local Config = require(Shared.Config)
+local PlaneBuilder = require(Shared.PlaneBuilder)
+
+-- everything is placed around your map's spawn point
+local spawnPoint = workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+local base = spawnPoint and spawnPoint.Position or Vector3.zero
+
+local remote = Instance.new("RemoteEvent")
+remote.Name = "Frostwing"
+remote.Parent = ReplicatedStorage
+
+local planesFolder = Instance.new("Folder")
+planesFolder.Name = "FrostwingPlanes"
+planesFolder.Parent = workspace
+planesFolder:SetAttribute("Base", base)
+
+local client = script:WaitForChild("Client")
+client.Parent = ReplicatedStorage
+
+local store
+pcall(function() store = DataStoreService:GetDataStore("FrostwingCash_v1") end)
+
+local pilots = {}
+local drones = {}
+
+local QUESTS = {
+	{ id = "time", text = "Stay airborne for 60 seconds", goal = 60, reward = 150 },
+	{ id = "kills", text = "Shoot down 3 drones", goal = 3, reward = 400 },
+	{ id = "height", text = "Climb to 150 m", goal = 150, reward = 200 },
+}
+
+local function sync(player)
+	local d = pilots[player]
+	if d then remote:FireClient(player, "Stats", d.cash, d.progress, QUESTS, d.done) end
+end
+
+local function pay(player, amount)
+	local d = pilots[player]
+	if not d then return end
+	d.cash = d.cash + amount
+	sync(player)
+end
+
+local function questProgress(player, id, value)
+	local d = pilots[player]
+	if not d or d.done[id] then return end
+	d.progress[id] = value
+	for _, q in ipairs(QUESTS) do
+		if q.id == id and value >= q.goal then
+			d.done[id] = true
+			pay(player, q.reward)
+			remote:FireClient(player, "Toast", "Quest complete  +$" .. q.reward)
+		end
+	end
+	sync(player)
+end
+
+local function puff(position, color, size, life)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.Transparency = 1
+	p.Size = Vector3.new(1, 1, 1)
+	p.Position = position
+	p.Parent = workspace
+	local e = Instance.new("ParticleEmitter")
+	e.Color = ColorSequence.new(color)
+	e.Size = NumberSequence.new(size, size * 2.5)
+	e.Transparency = NumberSequence.new(0.2, 1)
+	e.Lifetime = NumberRange.new(2, 4)
+	e.Speed = NumberRange.new(3, 14)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Rate = 20
+	e.Parent = p
+	Debris:AddItem(p, life)
+	return p
+end
+
+local function explode(position)
+	local boom = Instance.new("Explosion")
+	boom.BlastPressure = 0
+	boom.DestroyJointRadiusPercent = 0
+	boom.BlastRadius = 30
+	boom.Position = position
+	boom.Parent = workspace
+	puff(position, Color3.fromRGB(255, 130, 30), 7, 2)
+	local smoke = puff(position, Color3.fromRGB(35, 32, 32), 8, 14)
+	local fire = Instance.new("Fire")
+	fire.Size = 25
+	fire.Parent = smoke
+	for _ = 1, 24 do
+		local bit = Instance.new("Part")
+		bit.Size = Vector3.new(math.random(1, 4), 0.5, math.random(1, 3))
+		bit.Color = Color3.fromRGB(55, 58, 52)
+		bit.Position = position + Vector3.new(math.random(-6, 6), 5, math.random(-6, 6))
+		bit.AssemblyLinearVelocity = Vector3.new(math.random(-70, 70), math.random(20, 90), math.random(-70, 70))
+		bit.Parent = workspace
+		Debris:AddItem(bit, 12)
+	end
+end
+
+local function releaseCharacter(d)
+	if d.weld then d.weld:Destroy() d.weld = nil end
+	local character = d.player.Character
+	if not character then return end
+	local hum = character:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.PlatformStand = false
+		hum.WalkSpeed = 16
+	end
+	for _, p in ipairs(character:GetDescendants()) do
+		if p:IsA("BasePart") then p.Massless = false end
+	end
+end
+
+local function toHangar(player)
+	local character = player.Character
+	if character and character:FindFirstChild("HumanoidRootPart") then
+		character.HumanoidRootPart.AssemblyLinearVelocity = Vector3.zero
+		character:PivotTo(CFrame.new(base + Vector3.new(0, 5, 0)))
+	end
+end
+
+local function removePlane(d)
+	releaseCharacter(d)
+	if d.plane then d.plane:Destroy() d.plane = nil end
+end
+
+local function crash(player, reason)
+	local d = pilots[player]
+	if not d or not d.plane then return end
+	local position = d.plane.PrimaryPart.Position
+	removePlane(d)
+	toHangar(player)
+	explode(position)
+	local reward = math.min(500, math.floor((os.clock() - d.started) * 3) + d.sortieKills * 50)
+	pay(player, reward)
+	remote:FireClient(player, "Crashed", position, reward, d.damaged, reason)
+end
+
+local function spawnPlane(player)
+	local d = pilots[player]
+	if not d or d.busy then return end
+	d.busy = true
+	removePlane(d)
+	local character = player.Character
+	if not character or not character:FindFirstChildOfClass("Humanoid") or character:FindFirstChildOfClass("Humanoid").Health <= 0 then
+		player:LoadCharacter()
+		character = player.Character
+	end
+	local hrp = character and character:WaitForChild("HumanoidRootPart", 5)
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	if not hrp or not hum then d.busy = false return end
+
+	local start = CFrame.new(base + Vector3.new(math.random(-120, 120), 260, 500 + math.random(-60, 60)))
+	local plane = PlaneBuilder.build(start, Color3.fromRGB(76, 92, 112), Color3.fromRGB(214, 140, 50))
+	plane.Name = player.Name
+	plane.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	plane.Parent = planesFolder
+	d.plane = plane
+	d.hp = Config.PLANE_HP
+	d.damaged = {}
+	d.sortieKills = 0
+	d.started = os.clock()
+	d.flares = 3
+
+	hum.PlatformStand = true
+	hum.WalkSpeed = 0
+	for _, p in ipairs(character:GetDescendants()) do
+		if p:IsA("BasePart") then p.Massless = true end
+	end
+	character:PivotTo(start * CFrame.new(0, 0.4, 1.8))
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = plane.PrimaryPart
+	weld.Part1 = hrp
+	weld.Parent = plane.PrimaryPart
+	d.weld = weld
+	plane.PrimaryPart:SetNetworkOwner(player)
+	remote:FireClient(player, "Spawned", plane, start)
+	d.busy = false
+end
+
+local function hitPlayer(victim, amount, attacker)
+	local d = pilots[victim]
+	if not d or not d.plane or not d.combat then return end
+	d.hp = d.hp - amount
+	local faults = { "leftWing", "rightWing", "tail", "heavy", "engine" }
+	-- every 25 points of damage breaks something
+	local broken = math.floor((Config.PLANE_HP - d.hp) / 25)
+	while #d.damaged < math.min(broken, 3) do
+		local fault = faults[math.random(1, #faults)]
+		table.insert(d.damaged, fault)
+		remote:FireClient(victim, "Fault", fault)
+	end
+	remote:FireClient(victim, "Health", d.hp)
+	if d.hp <= 0 then
+		crash(victim, "Shot down")
+		if attacker then pay(attacker, 250) end
+	end
+end
+
+-- drones
+local function makeDrone(i)
+	local model = PlaneBuilder.build(CFrame.new(0, 300, 0), Color3.fromRGB(130, 45, 45), Color3.fromRGB(235, 225, 200))
+	model.Name = "Drone" .. i
+	for _, p in ipairs(model:GetDescendants()) do
+		if p:IsA("BasePart") then p.Anchored = false end
+	end
+	model.PrimaryPart.Anchored = true
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	model.Parent = planesFolder
+	drones[model] = {
+		hp = Config.DRONE_HP,
+		radius = math.random(500, 1300),
+		height = math.random(180, 420),
+		angle = math.random() * math.pi * 2,
+		nextShot = os.clock() + math.random(8, 16),
+	}
+	model:SetAttribute("Drone", true)
+end
+
+local missiles = {}
+local function launchMissile(from, target)
+	local p = Instance.new("Part")
+	p.Name = "Missile"
+	p.Size = Vector3.new(0.8, 0.8, 5)
+	p.Color = Color3.fromRGB(255, 120, 60)
+	p.Material = Enum.Material.Neon
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.Position = from
+	p.Parent = workspace
+	table.insert(missiles, { part = p, target = target, life = 9 })
+	remote:FireClient(target, "Toast", "MISSILE! Drop a flare")
+end
+
+RunService.Heartbeat:Connect(function(dt)
+	local now = os.clock()
+	for model, info in pairs(drones) do
+		local speed = 110 / info.radius
+		info.angle = info.angle + speed * dt
+		local pos = base + Vector3.new(math.cos(info.angle) * info.radius, info.height, math.sin(info.angle) * info.radius)
+		local ahead = Vector3.new(-math.sin(info.angle), 0, math.cos(info.angle))
+		model:PivotTo(CFrame.lookAt(pos, pos + ahead) * CFrame.Angles(0, 0, math.rad(20)))
+		if now >= info.nextShot then
+			info.nextShot = now + math.random(10, 18)
+			for player, d in pairs(pilots) do
+				if d.plane and d.combat and now - d.started > 10 and (d.plane.PrimaryPart.Position - pos).Magnitude < 700 then
+					launchMissile(pos, player)
+					break
+				end
+			end
+		end
+	end
+
+	for i = #missiles, 1, -1 do
+		local m = missiles[i]
+		m.life = m.life - dt
+		local d = pilots[m.target]
+		local goal
+		if m.decoy then
+			goal = m.decoy
+		elseif d and d.plane then
+			goal = d.plane.PrimaryPart.Position
+		end
+		local done = m.life <= 0 or not goal
+		if not done then
+			local offset = goal - m.part.Position
+			if offset.Magnitude < 14 then
+				done = true
+				if not m.decoy then
+					explode(m.part.Position)
+					hitPlayer(m.target, 50)
+				end
+			else
+				local pos = m.part.Position + offset.Unit * math.min(offset.Magnitude, 250 * dt)
+				m.part.CFrame = CFrame.lookAt(pos, goal)
+			end
+		end
+		if done then
+			m.part:Destroy()
+			table.remove(missiles, i)
+		end
+	end
+end)
+
+local function fire(player, origin, direction)
+	local d = pilots[player]
+	if not d or not d.plane then return end
+	if typeof(origin) ~= "Vector3" or typeof(direction) ~= "Vector3" or direction.Magnitude < 0.5 then return end
+	if os.clock() - (d.lastShot or 0) < Config.FIRE_DELAY * 0.8 then return end
+	if (origin - d.plane.PrimaryPart.Position).Magnitude > 80 then return end
+	d.lastShot = os.clock()
+
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { d.plane, player.Character }
+	local ray = direction.Unit * Config.GUN_RANGE
+	-- thick ray so that small targets are fair on a phone
+	local result = workspace:Spherecast(origin, 3, ray.Unit * 1000, params)
+	local finish = result and result.Position or origin + ray
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other ~= player then remote:FireClient(other, "Tracer", origin, finish) end
+	end
+	if not result then return end
+	local model = result.Instance:FindFirstAncestorOfClass("Model")
+	if not model or model.Parent ~= planesFolder then return end
+	puff(result.Position, Color3.fromRGB(255, 200, 80), 1, 0.2)
+
+	local info = drones[model]
+	if info then
+		info.hp = info.hp - Config.GUN_DAMAGE
+		remote:FireClient(player, "Hit")
+		if info.hp <= 0 then
+			local position = model.PrimaryPart.Position
+			drones[model] = nil
+			local index = tonumber(model.Name:match("%d+"))
+			model:Destroy()
+			explode(position)
+			d.sortieKills = d.sortieKills + 1
+			d.kills = d.kills + 1
+			pay(player, 120)
+			questProgress(player, "kills", d.kills)
+			task.delay(8, makeDrone, index)
+		end
+	else
+		local victim = Players:FindFirstChild(model.Name)
+		if victim and d.combat and pilots[victim] and pilots[victim].combat then
+			remote:FireClient(player, "Hit")
+			hitPlayer(victim, Config.GUN_DAMAGE, player)
+		end
+	end
+end
+
+remote.OnServerEvent:Connect(function(player, action, a, b)
+	local d = pilots[player]
+	if not d then return end
+	if action == "Ready" then
+		sync(player)
+	elseif action == "Spawn" then
+		spawnPlane(player)
+	elseif action == "Home" then
+		removePlane(d)
+		toHangar(player)
+	elseif action == "Crash" then
+		crash(player, "Crashed")
+	elseif action == "Combat" then
+		d.combat = a == true
+	elseif action == "Fire" then
+		fire(player, a, b)
+	elseif action == "Flare" and d.plane and d.flares > 0 then
+		d.flares = d.flares - 1
+		local from = d.plane.PrimaryPart.Position
+		for i = 1, 6 do
+			local flare = puff(from + Vector3.new((i - 3.5) * 5, -6, 0), Color3.fromRGB(255, 245, 200), 2, 3)
+			Instance.new("PointLight", flare).Range = 30
+		end
+		for _, m in ipairs(missiles) do
+			if m.target == player then m.decoy = from - Vector3.new(0, 40, 0) end
+		end
+		task.delay(12, function() d.flares = math.min(3, d.flares + 1) end)
+	elseif action == "Eject" and d.plane then
+		local plane = d.plane
+		d.plane = nil
+		releaseCharacter(d)
+		local root = plane.PrimaryPart
+		local velocity = root.AssemblyLinearVelocity
+		root:SetNetworkOwner(nil)
+		root.CanCollide = true
+		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if hrp then
+			local canopy = Instance.new("Part")
+			canopy.Shape = Enum.PartType.Ball
+			canopy.Size = Vector3.new(12, 12, 12)
+			canopy.Color = Color3.fromRGB(214, 140, 50)
+			canopy.Transparency = 0.15
+			canopy.CanCollide = false
+			canopy.Massless = true
+			canopy.CFrame = hrp.CFrame * CFrame.new(0, 11, 0)
+			local tie = Instance.new("WeldConstraint")
+			tie.Part0 = hrp
+			tie.Part1 = canopy
+			tie.Parent = canopy
+			canopy.Parent = workspace
+			Debris:AddItem(canopy, 8)
+		end
+		root.AssemblyLinearVelocity = velocity
+		task.delay(3, function()
+			explode(root.Position)
+			plane:Destroy()
+		end)
+		pay(player, math.min(300, math.floor((os.clock() - d.started) * 2)))
+		remote:FireClient(player, "Ejected")
+	end
+end)
+
+local function join(player)
+	local cash = 500
+	if store then
+		pcall(function() cash = store:GetAsync(tostring(player.UserId)) or cash end)
+	end
+	pilots[player] = { player = player, cash = cash, combat = true, progress = {}, done = {}, kills = 0, flares = 3, damaged = {} }
+	-- a reset or death while flying returns the pilot to the hangar
+	player.CharacterRemoving:Connect(function()
+		local d = pilots[player]
+		if d and d.plane then
+			removePlane(d)
+			remote:FireClient(player, "Reset")
+		end
+	end)
+	sync(player)
+end
+
+Players.PlayerAdded:Connect(join)
+for _, p in ipairs(Players:GetPlayers()) do task.spawn(join, p) end
+
+Players.PlayerRemoving:Connect(function(player)
+	local d = pilots[player]
+	if not d then return end
+	if store then
+		pcall(function() store:SetAsync(tostring(player.UserId), d.cash) end)
+	end
+	removePlane(d)
+	pilots[player] = nil
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(1)
+		for player, d in pairs(pilots) do
+			if d.plane then
+				local y = d.plane.PrimaryPart.Position.Y - base.Y
+				if y > 12 then questProgress(player, "time", (d.progress.time or 0) + 1) end
+				questProgress(player, "height", math.max(d.progress.height or 0, math.floor(y * Config.METERS)))
+				if y < -500 then crash(player, "Lost") end
+			end
+		end
+	end
+end)
+
+for i = 1, Config.DRONE_COUNT do makeDrone(i) end
+
+-- planes parked beside the spawn point; walk up to one to fly
+for i, offset in ipairs({ Vector3.new(-45, 0, -30), Vector3.new(45, 0, -30) }) do
+	local above = base + offset + Vector3.new(0, 60, 0)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { planesFolder }
+	params.RespectCanCollide = true
+	local ground = workspace:Raycast(above, Vector3.new(0, -500, 0), params)
+	local y = ground and ground.Position.Y or base.Y
+	local parked = PlaneBuilder.build(CFrame.new(base.X + offset.X, y + Config.GEAR_HEIGHT, base.Z + offset.Z),
+		Color3.fromRGB(76, 92, 112), Color3.fromRGB(214, 140, 50))
+	parked.Name = "Parked" .. i
+	parked.PrimaryPart.Anchored = true
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Fly"
+	prompt.ObjectText = "Fighter"
+	prompt.MaxActivationDistance = 25
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = parked.PrimaryPart
+	prompt.Triggered:Connect(spawnPlane)
+	parked.Parent = workspace
+end
+]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX3"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[return {
+	MAX_SPEED = 230, BOOST_DIVE = 60, STALL_SPEED = 70, START_SPEED = 120,
+	PITCH_RATE = 1.3, ROLL_RATE = 2.4, YAW_RATE = 0.5,
+	GEAR_HEIGHT = 4.2, BELLY_HEIGHT = 2,
+	MPH = 0.8, METERS = 0.28,
+	FIRE_DELAY = 0.12, GUN_RANGE = 1600, GUN_DAMAGE = 6,
+	PLANE_HP = 100, DRONE_HP = 60, DRONE_COUNT = 4,
+	MAP_LIMIT = 3800, CEILING = 1400,
+}
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX4"><Properties><string name="Name">PlaneBuilder</string><ProtectedString name="Source"><![CDATA[-- Builds the fighter from parts. The nose points along -Z.
+local PlaneBuilder = {}
+
+local function weld(root, part)
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = root
+	w.Part1 = part
+	w.Parent = part
+end
+
+local function part(model, root, name, size, offset, color, material, shape)
+	local p = Instance.new(shape == "Wedge" and "WedgePart" or "Part")
+	if shape == "Cylinder" then p.Shape = Enum.PartType.Cylinder end
+	p.Name = name
+	p.Size = size
+	p.Color = color
+	p.Material = material or Enum.Material.Metal
+	p.CanCollide = false
+	p.Massless = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.CFrame = root.CFrame * offset
+	p.Parent = model
+	weld(root, p)
+	return p
+end
+
+local function dial(gui, name, x, y, label)
+	local face = Instance.new("Frame")
+	face.Name = name
+	face.Size = UDim2.fromOffset(100, 100)
+	face.Position = UDim2.fromOffset(x, y)
+	face.BackgroundColor3 = Color3.fromRGB(16, 18, 22)
+	face.Parent = gui
+	Instance.new("UICorner", face).CornerRadius = UDim.new(1, 0)
+	local ring = Instance.new("UIStroke", face)
+	ring.Color = Color3.fromRGB(196, 160, 90)
+	ring.Thickness = 5
+	local text = Instance.new("TextLabel")
+	text.BackgroundTransparency = 1
+	text.Size = UDim2.fromOffset(100, 20)
+	text.Position = UDim2.fromOffset(0, 66)
+	text.Text = label
+	text.TextColor3 = Color3.fromRGB(230, 220, 190)
+	text.TextSize = 16
+	text.Font = Enum.Font.GothamBold
+	text.Parent = face
+	local needle = Instance.new("Frame")
+	needle.Name = "Needle"
+	needle.BackgroundTransparency = 1
+	needle.AnchorPoint = Vector2.new(0.5, 0.5)
+	needle.Position = UDim2.fromScale(0.5, 0.5)
+	needle.Size = UDim2.fromOffset(6, 84)
+	needle.Parent = face
+	local tip = Instance.new("Frame")
+	tip.Size = UDim2.fromScale(1, 0.5)
+	tip.BorderSizePixel = 0
+	tip.BackgroundColor3 = Color3.fromRGB(255, 190, 70)
+	tip.Parent = needle
+end
+
+function PlaneBuilder.build(cf, bodyColor, trimColor)
+	local model = Instance.new("Model")
+	local root = Instance.new("Part")
+	root.Name = "Root"
+	root.Size = Vector3.new(4, 4, 18)
+	root.Transparency = 1
+	root.CanCollide = false
+	root.CanQuery = false
+	root.CFrame = cf
+	root.Parent = model
+	model.PrimaryPart = root
+
+	local dark = Color3.fromRGB(40, 40, 45)
+	local function add(name, sx, sy, sz, x, y, z, color, material, shape)
+		return part(model, root, name, Vector3.new(sx, sy, sz), CFrame.new(x, y, z), color, material, shape)
+	end
+
+	add("Nose", 3.2, 3.2, 7, 0, 0, -5, bodyColor)
+	part(model, root, "Cowl", Vector3.new(1.4, 3.6, 3.6), CFrame.new(0, 0, -9) * CFrame.Angles(0, math.rad(90), 0), trimColor, nil, "Cylinder")
+	add("Floor", 3.2, 0.4, 5, 0, -1.4, 1.2, dark)
+	add("LeftWall", 0.3, 2.6, 5, -1.55, 0, 1.2, bodyColor)
+	add("RightWall", 0.3, 2.6, 5, 1.55, 0, 1.2, bodyColor)
+	add("Rear", 3, 2.8, 4, 0, 0, 5.7, bodyColor)
+	add("Boom", 1.8, 1.8, 4, 0, 0.2, 9.7, bodyColor)
+	add("LeftWing", 12, 0.4, 5, -7.6, -0.9, -2, bodyColor)
+	add("RightWing", 12, 0.4, 5, 7.6, -0.9, -2, bodyColor)
+	add("LeftTip", 1.6, 0.45, 5, -14.4, -0.9, -2, trimColor)
+	add("RightTip", 1.6, 0.45, 5, 14.4, -0.9, -2, trimColor)
+	add("Tailplane", 10, 0.3, 2.4, 0, 0.5, 10.8, bodyColor)
+	add("Fin", 0.3, 3.6, 2.2, 0, 2.6, 11, trimColor)
+	add("LeftGun", 0.3, 0.3, 3, -5, -0.9, -5.4, dark)
+	add("RightGun", 0.3, 0.3, 3, 5, -0.9, -5.4, dark)
+	for _, side in ipairs({ -1, 1 }) do
+		add("CanopyPost", 0.18, 2.4, 0.18, 1.45 * side, 2.4, -0.9, dark)
+		add("CanopyRail", 0.18, 0.18, 4.4, 1.45 * side, 3.6, 1.2, dark)
+		add("Strut", 0.35, 2.8, 0.35, 3.5 * side, -2.3, -2.5, dark).Name = "Gear"
+		part(model, root, "Gear", Vector3.new(0.7, 1.6, 1.6), CFrame.new(3.5 * side, -3.4, -2.5), Color3.fromRGB(20, 20, 20), Enum.Material.SmoothPlastic, "Cylinder")
+	end
+	add("CanopyBow", 3.1, 0.18, 0.18, 0, 3.6, -0.9, dark)
+	add("GunSight", 0.5, 0.5, 0.4, 0, 1.75, -1.4, dark)
+
+	local dash = add("Dash", 2.9, 1.5, 0.2, 0, 0.75, -1.3, Color3.fromRGB(34, 30, 26), Enum.Material.SmoothPlastic)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Instruments"
+	gui.Face = Enum.NormalId.Back
+	gui.CanvasSize = Vector2.new(440, 228)
+	gui.LightInfluence = 0.2
+	gui.Parent = dash
+	dial(gui, "Speed", 20, 10, "SPD")
+	dial(gui, "Altitude", 170, 10, "ALT")
+	dial(gui, "Heading", 320, 10, "HDG")
+	dial(gui, "Throttle", 95, 118, "PWR")
+	dial(gui, "Heat", 245, 118, "GUN")
+
+	local hub = add("Hub", 0.8, 0.8, 1, 0, 0, -10.2, dark)
+	for _, w in ipairs(hub:GetChildren()) do w:Destroy() end
+	local motor = Instance.new("Motor6D")
+	motor.Name = "PropMotor"
+	motor.Part0 = root
+	motor.Part1 = hub
+	motor.C0 = root.CFrame:ToObjectSpace(hub.CFrame)
+	motor.Parent = root
+	for i = 0, 2 do
+		local angle = CFrame.Angles(0, 0, math.rad(i * 120))
+		local blade = part(model, hub, "Blade", Vector3.new(0.5, 4.2, 0.15), angle * CFrame.new(0, 2.1, 0), dark)
+		blade.Transparency = 0.25
+	end
+	return model
+end
+
+return PlaneBuilder
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX2"><Properties><string name="Name">Client</string><token name="RunContext">2</token><ProtectedString name="Source"><![CDATA[-- Client: flight model, cameras, guns, faults, radar and replay.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
+local Debris = game:GetService("Debris")
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+local Config = require(ReplicatedStorage:WaitForChild("FrostwingShared"):WaitForChild("Config"))
+local remote = ReplicatedStorage:WaitForChild("Frostwing")
+local planesFolder = workspace:WaitForChild("FrostwingPlanes")
+local base = planesFolder:GetAttribute("Base") or Vector3.zero
+local Hud = require(script:WaitForChild("Hud")).build()
+
+GuiService.TouchControlsEnabled = false
+
+local plane, root
+local cf, speed, velocity = CFrame.new(), 0, Vector3.zero
+local gearDown, onGround, cockpit = false, false, true
+local faults = {}
+local heat, overheated, lastShot = 0, false, 0
+local flares, health = 3, Config.PLANE_HP
+local combat = true
+local record, replaying = {}, false
+local crashPosition
+local parachuting = false
+local toastId = 0
+
+local function toast(text)
+	toastId = toastId + 1
+	local id = toastId
+	Hud.toast.Text = text
+	task.delay(2.5, function()
+		if id == toastId then Hud.toast.Text = "" end
+	end)
+end
+
+local wind = Instance.new("Sound")
+wind.SoundId = "rbxasset://sounds/action_falling.mp3"
+wind.Looped = true
+wind.Volume = 0
+wind.Parent = script
+wind:Play()
+
+local function showGear()
+	if not plane then return end
+	for _, p in ipairs(plane:GetChildren()) do
+		if p.Name == "Gear" then p.LocalTransparencyModifier = gearDown and 0 or 1 end
+	end
+end
+
+local function toggleGear()
+	if faults.gear then toast("Gear is jammed") return end
+	if onGround then return end
+	gearDown = not gearDown
+	Hud.buttons.Gear.Text = gearDown and "Gear ▼" or "Gear ▲"
+	showGear()
+end
+
+local function tracer(from, to)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.Material = Enum.Material.Neon
+	p.Color = Color3.fromRGB(255, 220, 120)
+	local length = math.min((to - from).Magnitude, 500)
+	p.Size = Vector3.new(0.2, 0.2, length)
+	p.CFrame = CFrame.lookAt(from, to) * CFrame.new(0, 0, -length / 2)
+	p.Parent = camera
+	Debris:AddItem(p, 0.06)
+end
+
+local function setFault(name)
+	faults[name] = true
+	local b = Hud.faultButtons[name]
+	if b then b.TextColor3 = Color3.fromRGB(255, 90, 80) end
+	toast("Fault: " .. (b and b.Text or name))
+end
+
+local function fixAll()
+	faults = {}
+	for _, b in pairs(Hud.faultButtons) do b.TextColor3 = Color3.fromRGB(244, 238, 220) end
+end
+
+local function dropFlare()
+	if not plane or flares <= 0 then return end
+	flares = flares - 1
+	remote:FireServer("Flare")
+	task.delay(12, function() flares = math.min(3, flares + 1) end)
+end
+
+local function stopFlying()
+	plane, root = nil, nil
+	Hud.flight.Visible = false
+	Hud.faultBox.Visible = false
+	Hud.questBox.Visible = false
+	Hud.input.fire = false
+	wind.Volume = 0
+end
+
+local function goHome()
+	stopFlying()
+	parachuting = false
+	remote:FireServer("Home")
+	camera.CameraType = Enum.CameraType.Custom
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if hum then camera.CameraSubject = hum end
+	Hud.over.Visible = false
+	Hud.home.Visible = true
+end
+
+local function takeOff()
+	Hud.home.Visible = false
+	Hud.over.Visible = false
+	replaying = false
+	parachuting = false
+	remote:FireServer("Spawn")
+end
+
+local function crashNow()
+	if not plane then return end
+	stopFlying()
+	remote:FireServer("Crash")
+end
+
+Hud.takeOff.Activated:Connect(takeOff)
+Hud.again.Activated:Connect(takeOff)
+Hud.buttons.Home.Activated:Connect(goHome)
+Hud.buttons.View.Activated:Connect(function() cockpit = not cockpit end)
+Hud.buttons.Gear.Activated:Connect(toggleGear)
+Hud.buttons.Faults.Activated:Connect(function() Hud.faultBox.Visible = not Hud.faultBox.Visible end)
+Hud.buttons.Quests.Activated:Connect(function() Hud.questBox.Visible = not Hud.questBox.Visible end)
+Hud.buttons.Eject.Activated:Connect(function() if plane then remote:FireServer("Eject") end end)
+Hud.flare.Activated:Connect(dropFlare)
+Hud.combat.Activated:Connect(function()
+	combat = not combat
+	Hud.combat.Text = combat and "Combat: ON" or "Combat: OFF"
+	remote:FireServer("Combat", combat)
+end)
+
+local faultList = { "engine", "heavy", "leftWing", "rightWing", "tail", "gear" }
+for name, b in pairs(Hud.faultButtons) do
+	b.Activated:Connect(function()
+		if name == "fix" then fixAll()
+		elseif name == "random" then setFault(faultList[math.random(1, #faultList)])
+		else setFault(name) end
+	end)
+end
+
+UserInputService.InputBegan:Connect(function(i, typed)
+	if typed then return end
+	if i.KeyCode == Enum.KeyCode.C then cockpit = not cockpit
+	elseif i.KeyCode == Enum.KeyCode.G then toggleGear()
+	elseif i.KeyCode == Enum.KeyCode.X then dropFlare()
+	elseif i.KeyCode == Enum.KeyCode.J and plane then remote:FireServer("Eject")
+	elseif i.KeyCode == Enum.KeyCode.R and plane then takeOff()
+	end
+end)
+
+local function key(k) return UserInputService:IsKeyDown(Enum.KeyCode[k]) and 1 or 0 end
+
+local function controls(dt)
+	local stick = Hud.input.stick
+	local pitch = math.clamp(stick.Y + key("S") - key("W"), -1, 1)
+	local roll = math.clamp(stick.X + key("D") - key("A"), -1, 1)
+	local yaw = key("Q") - key("E")
+	local t = key("LeftShift") - key("LeftControl")
+	if t ~= 0 then Hud.setThrottle(Hud.input.throttle + t * dt * 0.7) end
+	return pitch, roll, yaw
+end
+
+local function fly(dt)
+	if not plane or not root or not root.Parent then return end
+	local pitch, roll, yaw = controls(dt)
+	local grip = faults.heavy and 0.35 or 1
+	if faults.tail then pitch = pitch * 0.4 end
+
+	local target = (faults.engine and 0 or Hud.input.throttle) * Config.MAX_SPEED
+	local dive = -cf.LookVector.Y
+	local rate = target > speed and 0.35 or 0.18
+	speed = speed + (target - speed) * rate * dt + dive * Config.BOOST_DIVE * dt
+	speed = math.clamp(speed, 0, Config.MAX_SPEED + 80)
+
+	local sink = 0
+	if onGround then
+		if Hud.input.throttle < 0.05 then speed = math.max(0, speed - 40 * dt) end
+		local up = (speed > Config.STALL_SPEED and pitch > 0) and pitch * Config.PITCH_RATE * 0.5 or 0
+		local turn = (yaw - roll) * math.min(speed / 40, 1) * 0.8
+		cf = CFrame.Angles(0, turn * dt, 0) * cf.Rotation + cf.Position
+		cf = cf * CFrame.Angles(up * dt, 0, 0)
+		if up > 0 and cf.LookVector.Y > 0.08 then onGround = false end
+	else
+		local rollRate = -roll * Config.ROLL_RATE * grip
+		if faults.leftWing then rollRate = rollRate + 0.7 end
+		if faults.rightWing then rollRate = rollRate - 0.7 end
+		-- banking turns the plane
+		local turn = cf.RightVector.Y * 0.9 * math.clamp(speed / 100, 0, 1)
+		cf = CFrame.Angles(0, turn * dt, 0) * cf.Rotation + cf.Position
+		cf = cf * CFrame.Angles(pitch * Config.PITCH_RATE * grip * dt, yaw * Config.YAW_RATE * dt, rollRate * dt)
+		if math.abs(roll) < 0.05 and not faults.leftWing and not faults.rightWing and cf.UpVector.Y > 0 then
+			cf = cf * CFrame.Angles(0, 0, -cf.RightVector.Y * 0.8 * dt)
+		end
+		if speed < Config.STALL_SPEED then
+			local weak = 1 - speed / Config.STALL_SPEED
+			sink = weak * 90
+			if cf.LookVector.Y > -0.7 then cf = cf * CFrame.Angles(-weak * dt, 0, 0) end
+		end
+	end
+
+	velocity = cf.LookVector * speed - Vector3.new(0, sink, 0)
+	local position = cf.Position + velocity * dt
+
+	-- keep inside the valley
+	local flat = Vector3.new(position.X - base.X, 0, position.Z - base.Z)
+	if flat.Magnitude > Config.MAP_LIMIT then
+		flat = flat.Unit * Config.MAP_LIMIT
+		position = Vector3.new(base.X + flat.X, position.Y, base.Z + flat.Z)
+		cf = cf.Rotation + cf.Position
+		cf = CFrame.Angles(0, 1.2 * dt, 0) * cf.Rotation + cf.Position
+	end
+	position = Vector3.new(position.X, math.min(position.Y, base.Y + Config.CEILING), position.Z)
+
+	-- obstacles
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { plane, player.Character, camera }
+	params.RespectCanCollide = true
+	local hit = workspace:Raycast(cf.Position, (position - cf.Position) + cf.LookVector * 11, params)
+	if hit and hit.Normal.Y < 0.7 then crashNow() return end
+
+	local below = workspace:Raycast(Vector3.new(position.X, math.max(position.Y, cf.Position.Y) + 2, position.Z), Vector3.new(0, -3000, 0), params)
+	local floor = below and below.Position.Y
+	local height = gearDown and Config.GEAR_HEIGHT or Config.BELLY_HEIGHT
+	if not floor or position.Y > floor + height + 2 then
+		onGround = false
+	elseif position.Y <= floor + height then
+		local gentle = gearDown and velocity.Y > -35 and cf.UpVector.Y > 0.92
+		if onGround or gentle then
+			onGround = true
+			local look = cf.LookVector
+			local level = Vector3.new(look.X, 0, look.Z).Unit
+			position = Vector3.new(position.X, floor + height, position.Z)
+			cf = CFrame.lookAt(cf.Position, cf.Position + level)
+		else
+			crashNow()
+			return
+		end
+	end
+
+	cf = cf.Rotation + position
+	root.CFrame = cf
+	root.AssemblyLinearVelocity = velocity
+	root.AssemblyAngularVelocity = Vector3.zero
+end
+
+RunService.PreSimulation:Connect(fly)
+
+local function setNeedle(name, fraction)
+	local dash = plane and plane:FindFirstChild("Dash")
+	local gui = dash and dash:FindFirstChild("Instruments")
+	local face = gui and gui:FindFirstChild(name)
+	if face then face.Needle.Rotation = -135 + math.clamp(fraction, 0, 1) * 270 end
+end
+
+local function shoot(dt)
+	local firing = Hud.input.fire or key("F") == 1
+		or (UserInputService.MouseEnabled and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2))
+	if firing and not overheated and os.clock() - lastShot >= Config.FIRE_DELAY then
+		lastShot = os.clock()
+		heat = heat + 0.04
+		if heat >= 1 then overheated = true toast("Guns overheated") end
+		local origin = (cf * CFrame.new(0, 0, -11)).Position
+		for _, x in ipairs({ -5, 5 }) do
+			local muzzle = (cf * CFrame.new(x, -0.9, -7)).Position
+			tracer(muzzle, origin + cf.LookVector * 500)
+		end
+		remote:FireServer("Fire", origin, cf.LookVector)
+	end
+	heat = math.max(0, heat - dt * 0.25)
+	if heat < 0.3 then overheated = false end
+	Hud.fire.Text = overheated and "HOT" or "FIRE"
+	Hud.fire.TextColor3 = Color3.new(1, 1 - heat * 0.7, 1 - heat)
+end
+
+local dots = {}
+local function radar()
+	local used = 0
+	local yaw = math.atan2(-cf.LookVector.X, -cf.LookVector.Z)
+	local turn = CFrame.Angles(0, -yaw, 0)
+	local function dot(world, color, size)
+		local rel = turn * (world - cf.Position)
+		local x, y = rel.X / 2400, rel.Z / 2400
+		if x * x + y * y > 0.23 then return end
+		used = used + 1
+		local d = dots[used]
+		if not d then
+			d = Instance.new("Frame")
+			d.BorderSizePixel = 0
+			d.AnchorPoint = Vector2.new(0.5, 0.5)
+			Instance.new("UICorner", d).CornerRadius = UDim.new(1, 0)
+			d.Parent = Hud.radar
+			dots[used] = d
+		end
+		d.Visible = true
+		d.Size = UDim2.fromOffset(size, size)
+		d.BackgroundColor3 = color
+		d.Position = UDim2.fromScale(0.5 + x, 0.5 + y)
+	end
+	dot(base, Color3.fromRGB(150, 160, 180), 8)
+	for _, m in ipairs(planesFolder:GetChildren()) do
+		if m ~= plane and m.PrimaryPart then
+			dot(m.PrimaryPart.Position, m:GetAttribute("Drone") and Color3.fromRGB(255, 80, 70) or Color3.fromRGB(90, 220, 255), 7)
+		end
+	end
+	for i = used + 1, #dots do dots[i].Visible = false end
+end
+
+local function setHidden(hidden)
+	local character = player.Character
+	if not character then return end
+	for _, p in ipairs(character:GetDescendants()) do
+		if p:IsA("BasePart") then p.LocalTransparencyModifier = hidden and 1 or 0 end
+	end
+end
+
+local propAngle = 0
+RunService:BindToRenderStep("FrostwingView", Enum.RenderPriority.Camera.Value + 1, function(dt)
+	propAngle = (propAngle + dt * 30) % (math.pi * 2)
+	for _, m in ipairs(planesFolder:GetChildren()) do
+		local r = m.PrimaryPart
+		local motor = r and r:FindFirstChild("PropMotor")
+		if motor then motor.Transform = CFrame.Angles(0, 0, propAngle) end
+	end
+
+	if plane and root then
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.FieldOfView = 75
+		if cockpit then
+			camera.CFrame = cf * CFrame.new(0, 2.5, 1.9) * CFrame.Angles(math.rad(-8), 0, 0)
+		else
+			camera.CFrame = cf * CFrame.new(0, 9, 36) * CFrame.Angles(math.rad(-8), 0, 0)
+		end
+		setHidden(cockpit)
+		shoot(dt)
+		wind.Volume = math.clamp(speed / 300, 0, 0.7)
+		wind.PlaybackSpeed = 0.7 + speed / 250
+
+		local altitude = math.max(0, (cf.Position.Y - base.Y) * Config.METERS)
+		Hud.speed.Text = math.floor(speed * Config.MPH) .. " mph"
+		Hud.altitude.Text = math.floor(altitude) .. " m"
+		Hud.health.Text = "Hull " .. math.max(0, math.floor(health)) .. "%"
+		Hud.flare.Text = "Flare " .. flares
+		setNeedle("Speed", speed / 300)
+		setNeedle("Altitude", altitude / 400)
+		setNeedle("Heading", (math.atan2(cf.LookVector.X, -cf.LookVector.Z) % (math.pi * 2)) / (math.pi * 2))
+		setNeedle("Throttle", Hud.input.throttle)
+		setNeedle("Heat", heat)
+
+		local point, visible = camera:WorldToViewportPoint(cf.Position + cf.LookVector * 500)
+		local inset = GuiService:GetGuiInset()
+		Hud.reticle.Visible = visible
+		Hud.reticle.Position = UDim2.fromOffset(point.X, point.Y - inset.Y)
+		radar()
+
+		local last = record[#record]
+		if not last or os.clock() - last.t > 0.05 then
+			table.insert(record, { t = os.clock(), cf = cf })
+			if #record > 120 then table.remove(record, 1) end
+		end
+	elseif crashPosition and Hud.over.Visible and not replaying then
+		camera.CameraType = Enum.CameraType.Scriptable
+		local a = os.clock() * 0.25
+		camera.CFrame = CFrame.lookAt(crashPosition + Vector3.new(math.cos(a) * 80, 35, math.sin(a) * 80), crashPosition)
+	elseif parachuting then
+		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if hrp then
+			local v = hrp.AssemblyLinearVelocity
+			hrp.AssemblyLinearVelocity = Vector3.new(v.X * 0.98, math.max(v.Y, -22), v.Z * 0.98)
+		end
+	end
+end)
+
+Hud.replay.Activated:Connect(function()
+	if replaying or #record < 2 then return end
+	replaying = true
+	local ghost = Instance.new("Part")
+	ghost.Anchored = true
+	ghost.CanCollide = false
+	ghost.Size = Vector3.new(3, 3, 20)
+	ghost.Color = Color3.fromRGB(76, 92, 112)
+	ghost.Parent = camera
+	local wing = ghost:Clone()
+	wing.Size = Vector3.new(30, 0.5, 5)
+	wing.Parent = camera
+	local frames = record
+	camera.CameraType = Enum.CameraType.Scriptable
+	local side = frames[#frames].cf * CFrame.new(60, 20, 0)
+	for _, f in ipairs(frames) do
+		if not replaying then break end
+		ghost.CFrame = f.cf
+		wing.CFrame = f.cf
+		camera.CFrame = CFrame.lookAt(side.Position, f.cf.Position)
+		task.wait(0.05)
+	end
+	ghost:Destroy()
+	wing:Destroy()
+	replaying = false
+end)
+
+remote.OnClientEvent:Connect(function(action, a, b, c, d)
+	if action == "Stats" then
+		Hud.cash.Text = "$" .. a
+		local lines = {}
+		for _, q in ipairs(c) do
+			local state = d[q.id] and "DONE" or (math.min(b[q.id] or 0, q.goal) .. " / " .. q.goal)
+			table.insert(lines, q.text .. "  ($" .. q.reward .. ")\n" .. state)
+		end
+		Hud.questText.Text = table.concat(lines, "\n\n")
+	elseif action == "Spawned" then
+		Hud.home.Visible = false
+		Hud.over.Visible = false
+		parachuting = false
+		-- the model can arrive a moment after the event
+		local deadline = os.clock() + 5
+		while os.clock() < deadline and (not a or not a.PrimaryPart) do task.wait() end
+		if not a or not a.PrimaryPart then Hud.home.Visible = true return end
+		fixAll()
+		cf, speed = b, Config.START_SPEED
+		gearDown, onGround = false, false
+		heat, overheated, flares, health = 0, false, 3, Config.PLANE_HP
+		record = {}
+		crashPosition = nil
+		plane, root = a, a.PrimaryPart
+		Hud.buttons.Gear.Text = "Gear ▲"
+		Hud.setThrottle(1)
+		showGear()
+		Hud.flight.Visible = true
+		remote:FireServer("Combat", combat)
+	elseif action == "Crashed" then
+		stopFlying()
+		setHidden(false)
+		crashPosition = a
+		local text = d .. "\nReward  +$" .. b
+		if #c > 0 then text = text .. "\nDamaged: " .. table.concat(c, ", ") end
+		Hud.overText.Text = text
+		Hud.over.Visible = true
+	elseif action == "Ejected" then
+		stopFlying()
+		setHidden(false)
+		parachuting = true
+		camera.CameraType = Enum.CameraType.Custom
+		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if hum then camera.CameraSubject = hum end
+		if hrp then hrp.AssemblyLinearVelocity = Vector3.new(0, 90, 0) end
+		toast("Ejected")
+		task.delay(8, function()
+			if parachuting then goHome() end
+		end)
+	elseif action == "Reset" then
+		goHome()
+	elseif action == "Fault" then
+		setFault(a)
+	elseif action == "Health" then
+		health = a
+	elseif action == "Tracer" then
+		tracer(a, b)
+	elseif action == "Hit" then
+		Hud.reticleStroke.Color = Color3.fromRGB(255, 70, 60)
+		task.delay(0.15, function() Hud.reticleStroke.Color = Color3.fromRGB(244, 238, 220) end)
+	elseif action == "Toast" then
+		toast(a)
+	end
+end)
+
+remote:FireServer("Ready")
+]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Hud</string><ProtectedString name="Source"><![CDATA[-- Builds the on-screen controls. Returns references and shared input state.
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+
+local Hud = {}
+local NAVY = Color3.fromRGB(14, 24, 44)
+local AMBER = Color3.fromRGB(255, 186, 73)
+local IVORY = Color3.fromRGB(244, 238, 220)
+
+Hud.input = { stick = Vector2.zero, fire = false, throttle = 1 }
+
+local function make(class, props, parent)
+	local o = Instance.new(class)
+	for k, v in pairs(props) do o[k] = v end
+	o.Parent = parent
+	return o
+end
+
+local function round(o, r)
+	make("UICorner", { CornerRadius = r or UDim.new(0, 8) }, o)
+end
+
+local function panel(parent, size, position, anchor)
+	local f = make("Frame", {
+		Size = size, Position = position, AnchorPoint = anchor or Vector2.zero,
+		BackgroundColor3 = NAVY, BackgroundTransparency = 0.25, BorderSizePixel = 0,
+	}, parent)
+	round(f)
+	return f
+end
+
+local function label(parent, text, size, position, textSize, color)
+	return make("TextLabel", {
+		BackgroundTransparency = 1, Size = size, Position = position or UDim2.new(),
+		Text = text, TextSize = textSize or 14, Font = Enum.Font.GothamBold,
+		TextColor3 = color or IVORY, TextWrapped = true,
+	}, parent)
+end
+
+local function button(parent, text, size, position, anchor)
+	local b = make("TextButton", {
+		Size = size, Position = position or UDim2.new(), AnchorPoint = anchor or Vector2.zero,
+		BackgroundColor3 = NAVY, BackgroundTransparency = 0.2, Text = text, TextSize = 14,
+		Font = Enum.Font.GothamBold, TextColor3 = IVORY, AutoButtonColor = true,
+	}, parent)
+	round(b)
+	make("UIStroke", { Color = AMBER, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+	return b
+end
+
+local function isPress(i)
+	return i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1
+end
+
+function Hud.build()
+	local gui = make("ScreenGui", { Name = "FrostwingHud", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling },
+		Players.LocalPlayer:WaitForChild("PlayerGui"))
+	local scales = {}
+	local function group(size, position, anchor, parent)
+		local f = make("Frame", { Size = size, Position = position, AnchorPoint = anchor, BackgroundTransparency = 1 }, parent or gui)
+		table.insert(scales, make("UIScale", {}, f))
+		return f
+	end
+
+	local flight = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false }, gui)
+	Hud.flight = flight
+
+	-- cash, top left
+	local cashBox = group(UDim2.fromOffset(150, 32), UDim2.fromOffset(12, 6), Vector2.zero)
+	local cashPanel = panel(cashBox, UDim2.fromScale(1, 1), UDim2.new())
+	Hud.cash = label(cashPanel, "$0", UDim2.fromScale(1, 1), nil, 18, AMBER)
+
+	-- menu row, top centre
+	local menu = group(UDim2.fromOffset(384, 34), UDim2.new(0.5, 0, 0, 6), Vector2.new(0.5, 0), flight)
+	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, menu)
+	Hud.buttons = {}
+	for i, name in ipairs({ "View", "Gear", "Faults", "Quests", "Eject", "Home" }) do
+		local b = button(menu, name, UDim2.fromOffset(60, 34))
+		b.LayoutOrder = i
+		Hud.buttons[name] = b
+	end
+
+	-- radar, top right
+	local radarBox = group(UDim2.fromOffset(104, 104), UDim2.new(1, -12, 0, 42), Vector2.new(1, 0), flight)
+	local radar = panel(radarBox, UDim2.fromScale(1, 1), UDim2.new())
+	radar:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(1, 0)
+	radar.ClipsDescendants = true
+	make("UIStroke", { Color = AMBER, Thickness = 2 }, radar)
+	label(radar, "▲", UDim2.fromOffset(20, 20), UDim2.fromOffset(42, 42), 18, IVORY)
+	Hud.radar = radar
+
+	-- readouts, bottom centre
+	local strip = group(UDim2.fromOffset(280, 44), UDim2.new(0.5, 0, 1, -8), Vector2.new(0.5, 1), flight)
+	local stripPanel = panel(strip, UDim2.fromScale(1, 1), UDim2.new())
+	Hud.speed = label(stripPanel, "", UDim2.fromScale(0.34, 1), UDim2.fromScale(0, 0), 15)
+	Hud.altitude = label(stripPanel, "", UDim2.fromScale(0.32, 1), UDim2.fromScale(0.34, 0), 15)
+	Hud.health = label(stripPanel, "", UDim2.fromScale(0.34, 1), UDim2.fromScale(0.66, 0), 15, AMBER)
+
+	Hud.combat = button(group(UDim2.fromOffset(110, 30), UDim2.fromOffset(12, 44), Vector2.zero, flight), "Combat: ON", UDim2.fromScale(1, 1))
+
+	-- stick, bottom left
+	local stickBox = group(UDim2.fromOffset(130, 130), UDim2.new(0, 24, 1, -20), Vector2.new(0, 1), flight)
+	local base = panel(stickBox, UDim2.fromScale(1, 1), UDim2.new())
+	base.BackgroundTransparency = 0.6
+	base:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(1, 0)
+	base.Active = true
+	local knob = panel(base, UDim2.fromOffset(52, 52), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+	knob.BackgroundColor3 = AMBER
+	knob:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(1, 0)
+
+	-- fire, flare and throttle, bottom right
+	local right = group(UDim2.fromOffset(220, 170), UDim2.new(1, -12, 1, -12), Vector2.new(1, 1), flight)
+	local fire = button(right, "FIRE", UDim2.fromOffset(86, 86), UDim2.fromOffset(72, 72))
+	fire:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(1, 0)
+	Hud.fire = fire
+	Hud.flare = button(right, "Flare 3", UDim2.fromOffset(60, 60), UDim2.fromOffset(4, 104))
+	Hud.flare:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(1, 0)
+	local track = panel(right, UDim2.fromOffset(44, 160), UDim2.fromOffset(172, 4))
+	track.Active = true
+	local fill = panel(track, UDim2.fromScale(1, 1), UDim2.fromScale(0, 1), Vector2.new(0, 1))
+	fill.BackgroundColor3 = AMBER
+	fill.BackgroundTransparency = 0.4
+	Hud.throttleText = label(track, "100%", UDim2.fromScale(1, 0.2), nil, 13)
+	Hud.throttleText.ZIndex = 2
+
+	function Hud.setThrottle(v)
+		Hud.input.throttle = math.clamp(v, 0, 1)
+		fill.Size = UDim2.fromScale(1, Hud.input.throttle)
+		Hud.throttleText.Text = math.floor(Hud.input.throttle * 100 + 0.5) .. "%"
+	end
+
+	local stickTouch, slideTouch, fireTouch
+	local function moveStick(pos)
+		local radius = base.AbsoluteSize.X / 2
+		local offset = Vector2.new(pos.X, pos.Y) - (base.AbsolutePosition + base.AbsoluteSize / 2)
+		if offset.Magnitude > radius then offset = offset.Unit * radius end
+		Hud.input.stick = offset / radius
+		knob.Position = UDim2.fromScale(0.5 + Hud.input.stick.X * 0.4, 0.5 + Hud.input.stick.Y * 0.4)
+	end
+	local function slide(pos)
+		Hud.setThrottle(1 - (pos.Y - track.AbsolutePosition.Y) / track.AbsoluteSize.Y)
+	end
+	base.InputBegan:Connect(function(i)
+		if isPress(i) then stickTouch = i moveStick(i.Position) end
+	end)
+	track.InputBegan:Connect(function(i)
+		if isPress(i) then slideTouch = i slide(i.Position) end
+	end)
+	fire.InputBegan:Connect(function(i)
+		if isPress(i) then fireTouch = i Hud.input.fire = true end
+	end)
+	local function same(i, held)
+		return held and (i == held or (held.UserInputType == Enum.UserInputType.MouseButton1 and i.UserInputType == Enum.UserInputType.MouseMovement))
+	end
+	UserInputService.InputChanged:Connect(function(i)
+		if same(i, stickTouch) then moveStick(i.Position) end
+		if same(i, slideTouch) then slide(i.Position) end
+	end)
+	UserInputService.InputEnded:Connect(function(i)
+		if i == stickTouch or (stickTouch and i.UserInputType == Enum.UserInputType.MouseButton1) then
+			stickTouch = nil
+			Hud.input.stick = Vector2.zero
+			knob.Position = UDim2.fromScale(0.5, 0.5)
+		end
+		if i == slideTouch or (slideTouch and i.UserInputType == Enum.UserInputType.MouseButton1) then slideTouch = nil end
+		if i == fireTouch or (fireTouch and i.UserInputType == Enum.UserInputType.MouseButton1) then
+			fireTouch = nil
+			Hud.input.fire = false
+		end
+	end)
+
+	-- aiming ring
+	Hud.reticle = make("Frame", { Size = UDim2.fromOffset(16, 16), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Visible = false }, flight)
+	round(Hud.reticle, UDim.new(1, 0))
+	Hud.reticleStroke = make("UIStroke", { Color = IVORY, Thickness = 2 }, Hud.reticle)
+
+	Hud.toast = label(gui, "", UDim2.new(0.8, 0, 0, 30), UDim2.new(0.1, 0, 0.24, 0), 18, AMBER)
+	Hud.toast.TextStrokeTransparency = 0.4
+
+	-- pop-up windows
+	local function window(title)
+		local box = group(UDim2.fromOffset(340, 250), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+		box.Visible = false
+		box.ZIndex = 5
+		local f = panel(box, UDim2.fromScale(1, 1), UDim2.new())
+		f.BackgroundTransparency = 0.05
+		label(f, title, UDim2.new(1, -50, 0, 34), UDim2.fromOffset(10, 0), 18, AMBER)
+		button(f, "X", UDim2.fromOffset(32, 28), UDim2.new(1, -38, 0, 4)).Activated:Connect(function() box.Visible = false end)
+		return box, f
+	end
+
+	local faultBox, faultPanel = window("System faults")
+	Hud.faultBox = faultBox
+	Hud.faultButtons = {}
+	local names = {
+		{ "engine", "Engine out" }, { "heavy", "Heavy controls" }, { "leftWing", "Left wing" },
+		{ "rightWing", "Right wing" }, { "tail", "Tail damage" }, { "gear", "Gear jammed" },
+		{ "random", "Surprise me" }, { "fix", "Fix all" },
+	}
+	for i, entry in ipairs(names) do
+		local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+		Hud.faultButtons[entry[1]] = button(faultPanel, entry[2], UDim2.fromOffset(152, 44), UDim2.fromOffset(12 + col * 164, 42 + row * 50))
+	end
+
+	local questBox, questPanel = window("Quests")
+	Hud.questBox = questBox
+	Hud.questText = label(questPanel, "", UDim2.new(1, -24, 1, -50), UDim2.fromOffset(12, 40), 16)
+
+	-- hangar menu and crash screen
+	local home = group(UDim2.fromOffset(320, 170), UDim2.fromScale(0.5, 0.55), Vector2.new(0.5, 0.5))
+	Hud.home = home
+	local homePanel = panel(home, UDim2.fromScale(1, 1), UDim2.new())
+	label(homePanel, "FROSTWING", UDim2.new(1, 0, 0, 50), UDim2.fromOffset(0, 12), 34, AMBER)
+	label(homePanel, "Air combat", UDim2.new(1, 0, 0, 20), UDim2.fromOffset(0, 62), 14)
+	Hud.takeOff = button(homePanel, "TAKE OFF", UDim2.fromOffset(200, 50), UDim2.new(0.5, 0, 0, 100), Vector2.new(0.5, 0))
+
+	local over = group(UDim2.fromOffset(340, 170), UDim2.new(0.5, 0, 1, -12), Vector2.new(0.5, 1))
+	over.Visible = false
+	Hud.over = over
+	local overPanel = panel(over, UDim2.fromScale(1, 1), UDim2.new())
+	Hud.overText = label(overPanel, "", UDim2.new(1, -20, 0, 100), UDim2.fromOffset(10, 6), 17)
+	Hud.replay = button(overPanel, "Replay", UDim2.fromOffset(100, 44), UDim2.fromOffset(12, 114))
+	Hud.again = button(overPanel, "FLY AGAIN", UDim2.fromOffset(204, 44), UDim2.fromOffset(124, 114))
+
+	local camera = workspace.CurrentCamera
+	local function rescale()
+		local s = math.clamp(camera.ViewportSize.Y / 420, 0.7, 1.6)
+		for _, sc in ipairs(scales) do sc.Scale = s end
+	end
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+	rescale()
+	return Hud
+end
+
+return Hud
+]]></ProtectedString></Properties></Item></Item></Item></roblox>
