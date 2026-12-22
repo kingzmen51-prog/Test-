@@ -1,0 +1,842 @@
+<roblox version="4"><Item class="Workspace" referent="RBX1"><Properties><string name="Name">Workspace</string></Properties></Item><Item class="Players" referent="RBX2"><Properties><string name="Name">Players</string></Properties></Item><Item class="Lighting" referent="RBX3"><Properties><string name="Name">Lighting</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX5"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX4"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[local C = {}
+C.GameName = "FROSTYARD"
+C.TeamA = {name="EMBER", color=Color3.fromRGB(232,142,40), brick="Neon orange"}
+C.TeamB = {name="TIDE",  color=Color3.fromRGB(30,170,160), brick="Teal"}
+C.RoundTime = 120
+C.Intermission = 8
+C.RespawnTime = 6
+C.BotsPerTeam = 3          -- bots fill each team up to this size
+C.Gun = {name="KR-9", magSize=30, mags=5, fireDelay=0.092, reload=2.4, range=600, spreadHip=2.6, spreadAim=0.5}
+C.DownTime = 20
+C.Items = {Bandage=3, Tourniquet=2, Medkit=1}
+C.UseTime = {Bandage=2.5, Tourniquet=2, Medkit=5}
+-- Paste your own audio ids here, e.g. "rbxassetid://123"
+C.Sounds = {shot="", reload="", hit="", heartbeat=""}
+return C
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX7"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">Server</string><ProtectedString name="Source"><![CDATA[local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local Teams = game:GetService("Teams")
+local Lighting = game:GetService("Lighting")
+local PathService = game:GetService("PathfindingService")
+local Debris = game:GetService("Debris")
+local C = require(RS:WaitForChild("Config"))
+Players.CharacterAutoLoads = false
+
+local Net = Instance.new("RemoteEvent") Net.Name = "Net" Net.Parent = RS
+local State = Instance.new("Folder") State.Name = "State" State.Parent = RS
+local function val(name, v)
+	local o = Instance.new(type(v)=="number" and "IntValue" or "StringValue")
+	o.Name = name o.Value = v o.Parent = State return o
+end
+local timeV, aV, bV, msgV = val("Time",C.RoundTime), val("A",0), val("B",0), val("Msg","")
+
+---------------- MAP: an original snowbound freight yard ----------------
+local map = Instance.new("Folder") map.Name = "Map" map.Parent = workspace
+local fx = Instance.new("Folder") fx.Name = "FX" fx.Parent = workspace
+local function part(size, cf, color, mat, parent)
+	local p = Instance.new("Part")
+	p.Anchored = true p.Size = size p.CFrame = cf p.Color = color p.Material = mat
+	p.TopSurface = Enum.SurfaceType.Smooth p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = parent or map return p
+end
+local function at(x,y,z,ry) return CFrame.new(x,y,z) * CFrame.Angles(0, math.rad(ry or 0), 0) end
+local rgb = Color3.fromRGB
+part(Vector3.new(180,4,130), at(0,-2,0), rgb(205,214,222), Enum.Material.Snow)
+for _,s in ipairs({-1,1}) do
+	part(Vector3.new(180,18,2), at(0,9,65*s), rgb(62,72,84), Enum.Material.Brick)
+	part(Vector3.new(2,18,130), at(90*s,9,0), rgb(62,72,84), Enum.Material.Brick)
+end
+local tints = {rgb(128,52,44), rgb(44,78,112), rgb(70,96,70), rgb(160,120,50)}
+local function container(x,z,ry,i,y)
+	local cf = at(x, (y or 0)+4.5, z, ry)
+	part(Vector3.new(22,9,8), cf, tints[i], Enum.Material.CorrodedMetal)
+	for k=-9,9,3 do
+		for _,s in ipairs({-1,1}) do
+			part(Vector3.new(0.6,8.4,0.3), cf*CFrame.new(k,0,4.1*s), tints[i]:Lerp(Color3.new(), 0.25), Enum.Material.Metal)
+		end
+	end
+end
+-- mirrored layout so both sides are fair
+for _,s in ipairs({1,-1}) do
+	container(-48*s, -30*s, 90, 1)
+	container(-46*s,  22*s, 0,  2)
+	container(-20*s,  -6*s, 90, 3)
+	container(-20*s,  44*s, 20, 4)
+	container(-14*s, -42*s, 0,  2)
+	container(-14*s, -42*s, 0,  1, 9)
+	for _,p in ipairs({{-62,4},{-33,6},{-6,24},{-34,-48},{-4,-16}}) do
+		part(Vector3.new(5,4,5), at(p[1]*s,2,p[2]*s,p[1]*3), rgb(120,92,62), Enum.Material.WoodPlanks)
+	end
+	for _,p in ipairs({{-38,40},{-8,8},{-58,-12}}) do
+		part(Vector3.new(9,3.2,2), at(p[1]*s,1.6,p[2]*s,p[2]), rgb(128,130,132), Enum.Material.Concrete)
+	end
+	-- floodlight mast
+	part(Vector3.new(1,26,1), at(-70*s,13,55*s), rgb(40,42,46), Enum.Material.Metal)
+	local lamp = part(Vector3.new(5,1.5,2), at(-70*s,26,55*s), rgb(255,236,200), Enum.Material.Neon)
+	local l = Instance.new("PointLight") l.Range = 60 l.Brightness = 2 l.Color = rgb(255,214,160) l.Parent = lamp
+end
+Lighting.ClockTime = 16.6
+Lighting.Brightness = 2
+Lighting.Ambient = rgb(90,100,120)
+Lighting.OutdoorAmbient = rgb(120,135,160)
+local atm = Instance.new("Atmosphere") atm.Density = 0.32 atm.Haze = 2
+atm.Color = rgb(188,200,215) atm.Decay = rgb(120,130,150) atm.Parent = Lighting
+
+local spawns = {A={}, B={}}
+for i=-2,2 do
+	table.insert(spawns.A, Vector3.new(-78,4,i*13))
+	table.insert(spawns.B, Vector3.new( 78,4,i*13))
+end
+
+---------------- TEAMS ----------------
+for _,t in ipairs({C.TeamA, C.TeamB}) do
+	local tm = Instance.new("Team") tm.Name = t.name tm.TeamColor = BrickColor.new(t.brick)
+	tm.AutoAssignable = false tm.Parent = Teams
+end
+
+---------------- FIGHTERS (players and bots share this) ----------------
+local fighters = {} -- [model] = data
+
+local function weld(a,b) local w = Instance.new("WeldConstraint") w.Part0=a w.Part1=b w.Parent=a end
+local function dress(model, side)
+	local torso = model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso")
+	if not torso then return end
+	local vest = part(torso.Size + Vector3.new(0.15,-0.2,0.25), torso.CFrame, (side=="A" and C.TeamA or C.TeamB).color, Enum.Material.Fabric, model)
+	vest.Name="Vest" vest.Anchored=false vest.CanCollide=false vest.CanQuery=false vest.Massless=true
+	weld(vest, torso)
+end
+
+local function send(f, ...) if f.player then Net:FireClient(f.player, ...) end end
+
+local function sync(f)
+	if not f.player then return end
+	send(f, "body", {blood=f.blood, inj=f.inj, state=f.state, mags=f.mags, mag=f.mag,
+		items=f.items, bpm=f.bpm, down=f.downLeft, side=f.side})
+end
+
+local function newData(model, side, player)
+	local f = {model=model, side=side, player=player, blood=100, inj={}, state="ok", bpm=72,
+		mags={}, mag=1, items=table.clone(C.Items), lastShot=0, busy=false, downLeft=0}
+	for i=1,C.Gun.mags do f.mags[i]=C.Gun.magSize end
+	fighters[model] = f
+	return f
+end
+
+local respawn -- forward declaration
+
+local function die(f, killer)
+	if f.state=="dead" then return end
+	f.state="dead" f.bpm=0
+	if f.prompt then f.prompt:Destroy() end
+	local credit = killer or f.lastHitBy
+	if credit and credit.side~=f.side and msgV.Value=="" then
+		if credit.side=="A" then aV.Value += 1 else bV.Value += 1 end
+	end
+	sync(f)
+	local hum = f.model:FindFirstChildOfClass("Humanoid")
+	local root = f.model:FindFirstChild("HumanoidRootPart")
+	if not f.player and hum and root then
+		hum.PlatformStand = true root.AssemblyAngularVelocity = Vector3.new(4,0,2)
+	end
+	task.delay(C.RespawnTime, function()
+		if fighters[f.model]~=f then return end
+		fighters[f.model]=nil
+		respawn(f)
+	end)
+end
+
+local function knock(f)
+	if f.state~="ok" then return end
+	f.state="down" f.downLeft=C.DownTime f.busy=false
+	local hum = f.model:FindFirstChildOfClass("Humanoid")
+	local torso = f.model:FindFirstChild("UpperTorso") or f.model:FindFirstChild("Torso")
+	if hum and not f.player then
+		hum.PlatformStand = true
+		local root = f.model:FindFirstChild("HumanoidRootPart")
+		if root then root.AssemblyAngularVelocity = Vector3.new(4,0,0) end
+	end
+	if torso then
+		local p = Instance.new("ProximityPrompt") p.ActionText="Treat" p.ObjectText="Teammate"
+		p.HoldDuration=4 p.RequiresLineOfSight=false p.MaxActivationDistance=7
+		p:SetAttribute("Side", f.side) p.Parent=torso f.prompt=p
+		p.Triggered:Connect(function(plr)
+			local m = plr.Character and fighters[plr.Character]
+			if not m or m.side~=f.side or m.state~="ok" or f.state~="down" then return end
+			for _,i in pairs(f.inj) do i.bleed = 0 end
+			f.blood=math.max(f.blood,60) f.state="ok" p:Destroy() f.prompt=nil
+			if hum then hum.PlatformStand=false end
+			sync(f)
+		end)
+	end
+	sync(f)
+end
+
+local function hurt(f, region, attacker)
+	if f.state=="dead" then return end
+	f.lastHitBy = attacker
+	f.bpm = math.min(190, f.bpm+45)
+	if f.state=="down" then die(f, attacker) return end
+	if region=="Head" then
+		if math.random()<0.7 then f.inj.Head={text="HEAD: FATAL WOUND",bleed=0} send(f,"hurt",f.inj.Head.text) die(f, attacker) return end
+		f.inj.Head = {text="HEAD: SCALP WOUND", bleed=1.5} f.blood -= 30
+	elseif region=="Torso" then
+		f.hits = (f.hits or 0)+1
+		f.inj.Torso = {text = math.random()<0.5 and "CHEST: PUNCTURED LUNG" or "CHEST: INTERNAL BLEEDING", bleed=3}
+		f.blood -= 34
+	else
+		local names = {LArm="LEFT ARM", RArm="RIGHT ARM", LLeg="LEFT LEG", RLeg="RIGHT LEG"}
+		local broke = math.random()<0.45
+		f.inj[region] = {text=names[region]..(broke and ": BROKEN BONE" or ": FLESH WOUND"), bleed=2, broke=broke}
+		f.blood -= 17
+	end
+	send(f, "hurt", f.inj[region].text)
+	if f.blood<=0 then die(f, attacker)
+	elseif (f.hits or 0)>=2 or f.blood<45 then knock(f)
+	else sync(f) end
+end
+
+local function regionOf(p)
+	local n = p.Name
+	if n=="Head" then return "Head" end
+	if string.find(n,"Left") then return (string.find(n,"Arm") or string.find(n,"Hand")) and "LArm" or "LLeg" end
+	if string.find(n,"Right") then return (string.find(n,"Arm") or string.find(n,"Hand")) and "RArm" or "RLeg" end
+	return "Torso"
+end
+
+local function shoot(f, origin, dir)
+	local mags = f.mags
+	if f.state~="ok" or f.busy or mags[f.mag]<=0 then return end
+	if os.clock()-f.lastShot < C.Gun.fireDelay*0.75 then return end
+	f.lastShot = os.clock()
+	mags[f.mag] -= 1
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	rp.FilterDescendantsInstances = {f.model, fx}
+	local hit = workspace:Raycast(origin, dir.Unit*C.Gun.range, rp)
+	local finish = hit and hit.Position or origin + dir.Unit*C.Gun.range
+	Net:FireAllClients("shot", f.model, origin, finish, hit and hit.Normal, hit and hit.Instance)
+	if hit then
+		local model = hit.Instance:FindFirstAncestorOfClass("Model")
+		local v = model and fighters[model]
+		if v and v.side~=f.side then
+			send(f, "marker")
+			hurt(v, regionOf(hit.Instance), f)
+		end
+	end
+end
+
+local function reload(f)
+	if f.state~="ok" or f.busy then return end
+	local best, n = nil, f.mags[f.mag]
+	for i,a in ipairs(f.mags) do if i~=f.mag and a>n then best,n = i,a end end
+	if not best then return end
+	f.busy=true send(f,"busy","RELOADING",C.Gun.reload)
+	task.delay(C.Gun.reload, function()
+		if f.state=="ok" then f.mag=best end
+		f.busy=false sync(f)
+	end)
+end
+
+local function useItem(f, item)
+	if f.state~="ok" or f.busy or not C.Items[item] or f.items[item]<=0 then return end
+	local target
+	for k,i in pairs(f.inj) do
+		local limb = k~="Head" and k~="Torso"
+		if item=="Bandage" and i.bleed>0 then target=k break end
+		if item=="Tourniquet" and i.bleed>0 and limb then target=k break end
+		if item=="Medkit" then target=k break end
+	end
+	if not target and not (item=="Medkit" and f.blood<100) then send(f,"hurt","NOTHING TO TREAT") return end
+	f.busy=true send(f,"busy",string.upper(item),C.UseTime[item])
+	task.delay(C.UseTime[item], function()
+		f.busy=false
+		if f.state~="ok" then return end
+		f.items[item] -= 1
+		if item=="Medkit" then f.inj={} f.hits=0 f.blood=100
+		else
+			local i = f.inj[target]
+			if i then i.bleed=0 if not i.broke then f.inj[target]=nil end end
+		end
+		sync(f)
+	end)
+end
+
+---------------- SPAWNING ----------------
+local function spawnPos(side) local l=spawns[side] return l[math.random(#l)] + Vector3.new(math.random(-3,3),0,math.random(-3,3)) end
+
+local function spawnPlayer(plr)
+	if not plr.Parent then return end
+	local side = plr:GetAttribute("Side")
+	plr:LoadCharacter()
+	local char = plr.Character
+	if not char then return end
+	if not char:IsDescendantOf(workspace) then char.AncestryChanged:Wait() end
+	local hum = char:WaitForChild("Humanoid")
+	hum.BreakJointsOnDeath=false
+	char:PivotTo(CFrame.lookAt(spawnPos(side), Vector3.new(0,4,0)))
+	for _,d in ipairs(char:GetDescendants()) do
+		if d:IsA("BasePart") and d:FindFirstAncestorOfClass("Accessory") then d.CanQuery=false end
+	end
+	dress(char, side)
+	local f = newData(char, side, plr)
+	sync(f)
+	hum.Died:Connect(function() die(f) end)
+end
+
+local function makeBot(side)
+	local m = Instance.new("Model") m.Name = "Bot"
+	local team = side=="A" and C.TeamA or C.TeamB
+	local dark, skin = rgb(52,56,62), rgb(196,154,120)
+	local function limb(name,size,color,offset)
+		local p = part(size, CFrame.new(offset), color, Enum.Material.SmoothPlastic, m)
+		p.Name=name p.Anchored=false return p
+	end
+	local root = limb("HumanoidRootPart", Vector3.new(2,2,1), dark, Vector3.new(0,3,0))
+	root.Transparency=1 root.CanQuery=false
+	local torso = limb("Torso", Vector3.new(2,2,1), dark, Vector3.new(0,3,0))
+	local function joint(name, a, b)
+		local j = Instance.new("Motor6D") j.Name=name j.Part0=a j.Part1=b
+		j.C0 = a.CFrame:ToObjectSpace(b.CFrame) j.Parent=a
+	end
+	joint("RootJoint", root, torso)
+	joint("Neck", torso, limb("Head", Vector3.new(1.2,1.2,1.2), skin, Vector3.new(0,4.6,0)))
+	joint("Left Shoulder", torso, limb("Left Arm", Vector3.new(1,2,1), dark, Vector3.new(-1.5,3,0)))
+	joint("Right Shoulder", torso, limb("Right Arm", Vector3.new(1,2,1), dark, Vector3.new(1.5,3,0)))
+	joint("Left Hip", torso, limb("Left Leg", Vector3.new(1,2,1), dark, Vector3.new(-0.5,1,0)))
+	joint("Right Hip", torso, limb("Right Leg", Vector3.new(1,2,1), dark, Vector3.new(0.5,1,0)))
+	local gun = limb("Gun", Vector3.new(0.35,0.55,3), rgb(25,25,28), Vector3.new(0.8,3,-1.2))
+	gun.CanCollide=false gun.CanQuery=false gun.Massless=true weld(gun, torso)
+	local hum = Instance.new("Humanoid") hum.RigType=Enum.HumanoidRigType.R6
+	hum.BreakJointsOnDeath=false hum.WalkSpeed=11
+	hum.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.None hum.Parent=m
+	m.PrimaryPart=root
+	dress(m, side)
+	m:PivotTo(CFrame.lookAt(spawnPos(side), Vector3.new(0,4,0)))
+	m.Parent=workspace
+	root:SetNetworkOwner(nil)
+	local f = newData(m, side, nil)
+
+	task.spawn(function()
+		while fighters[m]==f and m.Parent do
+			task.wait(0.2)
+			if f.state~="ok" or msgV.Value~="" then continue end
+			local target, best = nil, 130
+			local rp = RaycastParams.new() rp.FilterType=Enum.RaycastFilterType.Exclude
+			rp.FilterDescendantsInstances={m, fx}
+			local eye = root.Position+Vector3.new(0,1.5,0)
+			for model,v in pairs(fighters) do
+				local r = model:FindFirstChild("HumanoidRootPart")
+				if v.side~=side and v.state=="ok" and r then
+					local d = r.Position-eye
+					if d.Magnitude<best then
+						local h = workspace:Raycast(eye, d, rp)
+						if h and h.Instance:IsDescendantOf(model) then target,best = r,d.Magnitude end
+					end
+				end
+			end
+			if target then
+				hum:MoveTo(root.Position)
+				hum.AutoRotate=false
+				root.CFrame = CFrame.lookAt(root.Position, Vector3.new(target.Position.X, root.Position.Y, target.Position.Z))
+				task.wait(0.35+math.random()*0.4) -- reaction time
+				for _=1,math.random(2,4) do
+					if f.state~="ok" or not target.Parent then break end
+					local e = root.Position+Vector3.new(0,1.5,0)
+					local miss = Vector3.new(math.random()-0.5, math.random()-0.5, math.random()-0.5) * (best*0.09)
+					shoot(f, e, target.Position+miss-e)
+					task.wait(0.14)
+				end
+				if f.mags[f.mag]<=0 then reload(f) end
+			else
+				hum.AutoRotate=true
+				local goal = spawnPos(side=="A" and "B" or "A")
+				local path = PathService:CreatePath({AgentRadius=2, AgentHeight=5})
+				local ok = pcall(function() path:ComputeAsync(root.Position, goal) end)
+				if ok and path.Status==Enum.PathStatus.Success then
+					local pts = path:GetWaypoints()
+					for i=2,math.min(#pts,4) do
+						if f.state~="ok" then break end
+						hum:MoveTo(pts[i].Position)
+						local t=os.clock()
+						while (root.Position-pts[i].Position).Magnitude>4 and os.clock()-t<1.2 do task.wait(0.1) end
+					end
+				end
+				for _,i in pairs(f.inj) do
+					if i.bleed>0 then useItem(f,"Bandage") task.wait(C.UseTime.Bandage) break end
+				end
+			end
+		end
+	end)
+end
+
+respawn = function(f)
+	if f.player then spawnPlayer(f.player)
+	else f.model:Destroy() makeBot(f.side) end
+end
+
+local function balanceBots()
+	for _,side in ipairs({"A","B"}) do
+		local n=0
+		for _,f in pairs(fighters) do if not f.player and f.side==side then n+=1 end end
+		for _,p in ipairs(Players:GetPlayers()) do if p:GetAttribute("Side")==side then n+=1 end end
+		for _=n+1, C.BotsPerTeam do makeBot(side) end
+	end
+end
+
+local function join(plr)
+	local a,b = 0,0
+	for _,p in ipairs(Players:GetPlayers()) do
+		if p:GetAttribute("Side")=="A" then a+=1 elseif p:GetAttribute("Side")=="B" then b+=1 end
+	end
+	local side = a<=b and "A" or "B"
+	plr:SetAttribute("Side", side)
+	plr.Neutral=false
+	plr.Team = Teams:FindFirstChild(side=="A" and C.TeamA.name or C.TeamB.name)
+	-- a bot makes room for the new player
+	for m,f in pairs(fighters) do
+		if not f.player and f.side==side then fighters[m]=nil m:Destroy() break end
+	end
+	task.wait(1)
+	spawnPlayer(plr)
+end
+Players.PlayerAdded:Connect(join)
+for _,p in ipairs(Players:GetPlayers()) do task.spawn(join,p) end
+Players.PlayerRemoving:Connect(function(plr)
+	for m,f in pairs(fighters) do if f.player==plr then fighters[m]=nil end end
+	task.defer(balanceBots)
+end)
+
+Net.OnServerEvent:Connect(function(plr, action, a, b)
+	local f = plr.Character and fighters[plr.Character]
+	if not f then return end
+	if action=="fire" and typeof(a)=="Vector3" and typeof(b)=="Vector3" and b.Magnitude>0.5 then
+		local head = f.model:FindFirstChild("Head")
+		if head and (head.Position-a).Magnitude<8 then shoot(f,a,b) end
+	elseif action=="reload" then reload(f)
+	elseif action=="use" and type(a)=="string" then useItem(f,a)
+	elseif action=="giveup" and f.state=="down" then die(f)
+	end
+end)
+
+---------------- BLEEDING / UNCONSCIOUS ----------------
+task.spawn(function()
+	while true do
+		task.wait(1)
+		for _,f in pairs(fighters) do
+			if f.state=="dead" then continue end
+			local bleed=0
+			for _,i in pairs(f.inj) do bleed+=i.bleed end
+			f.blood = math.max(0, f.blood-bleed)
+			local goal = 72 + (100-f.blood)*1.2
+			f.bpm = math.floor(f.bpm + (goal-f.bpm)*0.15)
+			if f.blood<=0 then die(f)
+			elseif f.state=="down" then
+				f.downLeft -= 1
+				if f.downLeft<=0 then
+					if bleed<=1.5 and f.blood>25 then
+						f.state="ok" f.hits=0
+						if f.prompt then f.prompt:Destroy() end
+						local hum=f.model:FindFirstChildOfClass("Humanoid")
+						if hum then hum.PlatformStand=false end
+					else die(f) end
+				end
+				sync(f)
+			elseif f.blood<30 then knock(f)
+			else sync(f) end
+		end
+	end
+end)
+
+---------------- ROUNDS ----------------
+balanceBots()
+while true do
+	msgV.Value="" aV.Value=0 bV.Value=0
+	for t=C.RoundTime,0,-1 do timeV.Value=t task.wait(1) end
+	msgV.Value = aV.Value==bV.Value and "DRAW" or ((aV.Value>bV.Value and C.TeamA.name or C.TeamB.name).." WINS")
+	task.wait(C.Intermission)
+	local old = fighters fighters = {}
+	for m,f in pairs(old) do
+		if f.player then task.spawn(spawnPlayer, f.player) else m:Destroy() end
+	end
+	balanceBots()
+end
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX10"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX9"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX8"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local UIS = game:GetService("UserInputService")
+local Run = game:GetService("RunService")
+local Tween = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
+local StarterGui = game:GetService("StarterGui")
+local C = require(RS:WaitForChild("Config"))
+local Net = RS:WaitForChild("Net")
+local State = RS:WaitForChild("State")
+for _,n in ipairs({"Time","A","B","Msg"}) do State:WaitForChild(n) end
+local plr = Players.LocalPlayer
+local cam = workspace.CurrentCamera
+local rgb = Color3.fromRGB
+plr.CameraMode = Enum.CameraMode.LockFirstPerson
+pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack,false) end)
+pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health,false) end)
+pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList,false) end)
+
+local body = {state="ok", blood=100, inj={}, mags={}, mag=1, items={}, bpm=72, down=0, side="A"}
+local firing, aiming, auto, sprint = false,false,true,false
+local lean, stance, slot = 0, 0, "Gun"  -- stance 0 stand, 1 crouch, 2 prone
+local busyUntil, lastShot, kick, lastState = 0,0,0,"ok"
+local knifeAt = 0
+
+---------------- HUD ----------------
+local gui = Instance.new("ScreenGui") gui.Name="HUD" gui.ResetOnSpawn=false gui.IgnoreGuiInset=true
+gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling gui.Parent=plr:WaitForChild("PlayerGui")
+local function new(class, props, parent)
+	local o=Instance.new(class)
+	for k,v in pairs(props) do o[k]=v end
+	o.Parent=parent return o
+end
+local function round(o, r) new("UICorner",{CornerRadius=UDim.new(0,r or 8)},o) end
+local function frame(x,y,w,h,color,tr,parent,anchor)
+	return new("Frame",{Position=UDim2.new(x[1],x[2],y[1],y[2]), Size=UDim2.fromOffset(w,h),
+		BackgroundColor3=color, BackgroundTransparency=tr, BorderSizePixel=0,
+		AnchorPoint=anchor or Vector2.new(0.5,0.5)}, parent or gui)
+end
+local function label(text,x,y,w,h,size,color,parent)
+	return new("TextLabel",{Text=text, Position=UDim2.new(x[1],x[2],y[1],y[2]), Size=UDim2.fromOffset(w,h),
+		AnchorPoint=Vector2.new(0.5,0.5), BackgroundTransparency=1, TextColor3=color or Color3.new(1,1,1),
+		Font=Enum.Font.Oswald, TextSize=size, TextStrokeTransparency=0.6}, parent or gui)
+end
+
+-- screen effects (drawn first so buttons stay on top)
+local function fill(color) return new("Frame",{Size=UDim2.fromScale(1,1), BackgroundColor3=color, BackgroundTransparency=1, BorderSizePixel=0}, gui) end
+local red, black = fill(rgb(110,0,0)), fill(Color3.new())
+local edges={}
+for _,e in ipairs({{0,0,1,0.28,90,false},{0,0.72,1,0.28,90,true},{0,0,0.2,1,0,false},{0.8,0,0.2,1,0,true}}) do
+	local f=new("Frame",{Position=UDim2.fromScale(e[1],e[2]), Size=UDim2.fromScale(e[3],e[4]), BackgroundColor3=Color3.new(), BorderSizePixel=0},gui)
+	local a,b = NumberSequenceKeypoint.new(0,e[6] and 1 or 0), NumberSequenceKeypoint.new(1,e[6] and 0 or 1)
+	new("UIGradient",{Rotation=e[5], Transparency=NumberSequence.new({a,b})},f)
+	f.BackgroundTransparency=0.45 table.insert(edges,f)
+end
+
+local scale = math.clamp(cam.ViewportSize.Y/520, 0.65, 1.4)
+local function scaled(o) new("UIScale",{Scale=scale},o) return o end
+
+-- score bar
+local top = scaled(frame({0.5,0},{0,26},300,36,rgb(16,20,28),0.25)) round(top,4)
+local sA = label("",{0,62},{0.5,0},124,30,20,C.TeamA.color,top)
+local clock = label("",{0.5,0},{0.5,0},70,30,22,nil,top)
+local sB = label("",{1,-62},{0.5,0},124,30,20,C.TeamB.color,top)
+local banner = label("",{0.5,0},{0.3,0},500,60,48)
+
+-- body diagram + pulse
+local doll = scaled(frame({0,24},{0,110},70,110,Color3.new(),1,gui,Vector2.new(0,0.5)))
+local limbs={}
+for k,v in pairs({Head={25,0,20,20},Torso={20,23,30,40},RArm={52,23,12,38},LArm={6,23,12,38},RLeg={36,66,14,40},LLeg={20,66,14,40}}) do
+	local f=frame({0,v[1]},{0,v[2]},v[3],v[4],rgb(220,230,240),0.25,doll,Vector2.new(0,0)) round(f,4) limbs[k]=f
+end
+local bpm = label("72 BPM",{0,35},{1,14},90,18,15,nil,doll)
+
+-- magazines
+local magRow = scaled(frame({1,-24},{0,56},200,48,Color3.new(),1,gui,Vector2.new(1,0.5)))
+local magBars={}
+for i=1,C.Gun.mags do
+	local shell=frame({1,-(C.Gun.mags-i)*24},{0.5,0},14,38,Color3.new(),0.5,magRow,Vector2.new(1,0.5)) round(shell,3)
+	local st=new("UIStroke",{Color=Color3.new(1,1,1),Thickness=1},shell)
+	local lv=frame({0,0},{1,0},14,38,Color3.new(1,1,1),0.1,shell,Vector2.new(0,1)) round(lv,3)
+	magBars[i]={lv,st}
+end
+
+local status = label("",{0.5,0},{0.72,0},400,24,20)
+local injury = label("",{0.5,0},{0.66,0},500,24,18,rgb(255,190,90))
+local progBg = frame({0.5,0},{0.77,0},200,4,Color3.new(1,1,1),0.7) progBg.Visible=false
+local prog = frame({0,0},{0,0},0,4,Color3.new(1,1,1),0,progBg,Vector2.new(0,0))
+local dot = frame({0.5,0},{0.5,0},5,5,Color3.new(1,1,1),0.2) round(dot,5)
+local marker = label("✕",{0.5,0},{0.5,0},30,30,24,rgb(255,80,70)) marker.Visible=false
+
+-- buttons
+local buttons={}
+local held={}
+local function button(text, x, y, d, down, up, rect)
+	local b=new("TextButton",{Text=text, Font=Enum.Font.Oswald, TextSize=rect and 16 or math.floor(d*0.24),
+		TextColor3=Color3.new(1,1,1), BackgroundColor3=rgb(14,22,34), BackgroundTransparency=0.45,
+		Position=UDim2.new(x[1],x[2]*scale,y[1],y[2]*scale), AnchorPoint=Vector2.new(0.5,0.5),
+		Size=rect and UDim2.fromOffset(d,42) or UDim2.fromOffset(d,d), AutoButtonColor=false}, gui)
+	round(b, rect and 6 or 14) scaled(b)
+	new("UIStroke",{Color=Color3.new(1,1,1),Transparency=0.7,ApplyStrokeMode=Enum.ApplyStrokeMode.Border},b)
+	b.InputBegan:Connect(function(i)
+		if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then
+			b.BackgroundTransparency=0.15 held[i]={b=b,up=up}
+			if down then down(b) end
+		end
+	end)
+	table.insert(buttons,b)
+	return b
+end
+UIS.InputEnded:Connect(function(i)
+	local h=held[i]
+	if h then h.b.BackgroundTransparency=0.45 if h.up then h.up() end held[i]=nil end
+end)
+
+local function alive() local c=plr.Character return c and body.state=="ok" and c:FindFirstChildOfClass("Humanoid") end
+local function setFire(v)
+	if v and slot~="Gun" then
+		if alive() then
+			if slot=="Knife" then knifeAt=os.clock() else Net:FireServer("use",slot) end
+		end
+		return
+	end
+	firing=v
+	if v then lastShot = math.min(lastShot, os.clock()-C.Gun.fireDelay) end
+end
+local function toggleAim() aiming=not aiming end
+local function doReload() if alive() then Net:FireServer("reload") end end
+local function toggleMode() auto=not auto status.Text=auto and "AUTO" or "SEMI" task.delay(1,function() if status.Text=="AUTO" or status.Text=="SEMI" then status.Text="" end end) end
+local function setLean(v) lean = lean==v and 0 or v end
+local function setStance(d) stance=math.clamp(stance+d,0,2) end
+
+button("FIRE",{1,-92},{1,-140},96,function() setFire(true) end,function() setFire(false) end)
+button("FIRE",{0,238},{0,124},62,function() setFire(true) end,function() setFire(false) end)
+button("AIM",{1,-52},{0.5,-18},62,toggleAim)
+button("LOAD",{1,-176},{1,-112},58,doReload)
+button("MODE",{1,-40},{0.5,-86},46,toggleMode)
+button("▲",{1,-40},{1,-92},52,function() setStance(-1) end)
+button("▼",{1,-92},{1,-44},52,function() setStance(1) end)
+button("◤",{0,120},{0,124},48,function() setLean(-1) end)
+button("◥",{0,174},{0,124},48,function() setLean(1) end)
+
+local slots={{"Gun",C.Gun.name},{"Bandage","Bandage"},{"Tourniquet","Tourniquet"},{"Medkit","Med kit"},{"Knife","Knife"}}
+local slotButtons={}
+for i,s in ipairs(slots) do
+	slotButtons[s[1]]=button(s[2],{0.5,(i-3)*80},{1,-30},74,function() slot=s[1] firing=false aiming=false end,nil,true)
+end
+local giveUp = button("GIVE UP",{0.5,0},{0.83,0},110,function() Net:FireServer("giveup") end,nil,true)
+giveUp.Visible=false
+
+-- PC controls
+UIS.InputBegan:Connect(function(i,gp)
+	if gp then return end
+	local k=i.KeyCode
+	if i.UserInputType==Enum.UserInputType.MouseButton1 and not UIS.TouchEnabled then setFire(true)
+	elseif i.UserInputType==Enum.UserInputType.MouseButton2 then toggleAim()
+	elseif k==Enum.KeyCode.R then doReload()
+	elseif k==Enum.KeyCode.V then toggleMode()
+	elseif k==Enum.KeyCode.Q then setLean(-1)
+	elseif k==Enum.KeyCode.E then setLean(1)
+	elseif k==Enum.KeyCode.C then setStance(1)
+	elseif k==Enum.KeyCode.Space then setStance(-1)
+	elseif k==Enum.KeyCode.LeftShift then sprint=true
+	else
+		local n=({[Enum.KeyCode.One]=1,[Enum.KeyCode.Two]=2,[Enum.KeyCode.Three]=3,[Enum.KeyCode.Four]=4,[Enum.KeyCode.Five]=5})[k]
+		if n then slot=slots[n][1] firing=false aiming=false end
+	end
+end)
+UIS.InputEnded:Connect(function(i)
+	if i.UserInputType==Enum.UserInputType.MouseButton1 and not UIS.TouchEnabled then firing=false
+	elseif i.KeyCode==Enum.KeyCode.LeftShift then sprint=false end
+end)
+
+---------------- VIEWMODEL ----------------
+local vm=Instance.new("Model") vm.Name="Viewmodel"
+local groups={Gun={},Knife={},Bandage={},Tourniquet={},Medkit={}}
+local function vpart(group,size,offset,color,mat)
+	local p=new("Part",{Size=size,Color=color,Material=mat or Enum.Material.SmoothPlastic,Anchored=true,CanCollide=false,CanQuery=false,CanTouch=false,CastShadow=false},vm)
+	table.insert(groups[group],{p,offset}) return p
+end
+local steel,polymer,glove,sleeve = rgb(48,52,58), rgb(78,84,70), rgb(30,30,32), rgb(70,76,86)
+local cf=CFrame.new
+vpart("Gun",Vector3.new(0.22,0.3,1.3),cf(0,0,0),steel,Enum.Material.Metal)
+vpart("Gun",Vector3.new(0.26,0.24,0.9),cf(0,-0.01,-1.05),polymer)
+vpart("Gun",Vector3.new(0.09,0.09,0.7),cf(0,0.03,-1.8),steel,Enum.Material.Metal)
+vpart("Gun",Vector3.new(0.16,0.55,0.28),cf(0,-0.4,-0.25)*CFrame.Angles(0.25,0,0),polymer)
+vpart("Gun",Vector3.new(0.15,0.4,0.2),cf(0,-0.3,0.45)*CFrame.Angles(-0.3,0,0),glove)
+vpart("Gun",Vector3.new(0.18,0.26,0.7),cf(0,-0.06,0.95),polymer)
+vpart("Gun",Vector3.new(0.04,0.14,0.04),cf(0,0.22,-1.35),steel)
+vpart("Gun",Vector3.new(0.04,0.12,0.06),cf(-0.06,0.21,0.3),steel)
+vpart("Gun",Vector3.new(0.04,0.12,0.06),cf(0.06,0.21,0.3),steel)
+vpart("Gun",Vector3.new(0.3,0.3,0.35),cf(0.04,-0.34,0.45),glove)
+vpart("Gun",Vector3.new(0.34,0.34,1.4),cf(0.25,-0.55,1.15)*CFrame.Angles(0.3,0.2,0),sleeve,Enum.Material.Fabric)
+vpart("Gun",Vector3.new(0.3,0.26,0.34),cf(-0.06,-0.2,-1.0),glove)
+vpart("Gun",Vector3.new(0.32,0.32,1.5),cf(-0.5,-0.55,-0.25)*CFrame.Angles(0.35,-0.55,0),sleeve,Enum.Material.Fabric)
+vpart("Knife",Vector3.new(0.04,0.2,1),cf(0,0.05,-0.8),rgb(190,196,205),Enum.Material.Metal)
+vpart("Knife",Vector3.new(0.3,0.3,0.45),cf(0,0,0),glove)
+vpart("Knife",Vector3.new(0.34,0.34,1.3),cf(0.2,-0.3,0.8)*CFrame.Angles(0.3,0.2,0),sleeve,Enum.Material.Fabric)
+for name,col in pairs({Bandage=rgb(232,228,214),Tourniquet=rgb(28,28,30),Medkit=rgb(170,40,36)}) do
+	vpart(name,name=="Medkit" and Vector3.new(0.9,0.6,0.4) or Vector3.new(0.45,0.35,0.35),cf(0,0,-0.4),col,Enum.Material.Fabric)
+	vpart(name,Vector3.new(0.3,0.3,0.5),cf(0.3,-0.2,-0.2),glove)
+	vpart(name,Vector3.new(0.3,0.3,0.5),cf(-0.3,-0.2,-0.2),glove)
+end
+vm.Parent=cam
+local flashLight = new("PointLight",{Enabled=false,Range=18,Brightness=4,Color=rgb(255,190,90)},groups.Gun[3][1])
+local flash = vpart("Gun",Vector3.new(0.35,0.35,0.35),cf(0,0.03,-2.25),rgb(255,200,90),Enum.Material.Neon)
+flash.Shape=Enum.PartType.Ball flash.Transparency=1
+
+local fxFolder = workspace:WaitForChild("FX")
+local function sound(id, parent)
+	if id=="" then return end
+	local s=new("Sound",{SoundId=id},parent or gui) s:Play() Debris:AddItem(s,3)
+end
+local function fxPart(size,cframe,color,mat,life,anchored)
+	local p=new("Part",{Size=size,CFrame=cframe,Color=color,Material=mat,Anchored=anchored~=false,CanCollide=false,CanQuery=false,CanTouch=false},fxFolder)
+	Debris:AddItem(p,life) return p
+end
+
+local function fire()
+	local mags=body.mags
+	if not alive() or os.clock()<busyUntil or slot~="Gun" or sprint then return end
+	if (mags[body.mag] or 0)<=0 then firing=false doReload() return end
+	lastShot=os.clock()
+	mags[body.mag]-=1
+	local moving = plr.Character.Humanoid.MoveDirection.Magnitude>0.1
+	local spread = math.rad((aiming and C.Gun.spreadAim or C.Gun.spreadHip)*(moving and 1.5 or 1)*(1-stance*0.25))
+	local dir = (cam.CFrame*CFrame.Angles((math.random()-0.5)*spread,(math.random()-0.5)*spread,0)).LookVector
+	Net:FireServer("fire",cam.CFrame.Position,dir)
+	sound(C.Sounds.shot)
+	kick += 1
+	local arms = (body.inj.LArm or body.inj.RArm) and 1.8 or 1
+	local climb = math.rad((aiming and 0.45 or 0.75)*arms*(1-stance*0.2))
+	cam.CFrame *= CFrame.Angles(climb, math.rad((math.random()-0.5)*0.5*arms), 0)
+	flash.Transparency=0 flashLight.Enabled=true
+	task.delay(0.04,function() flash.Transparency=1 flashLight.Enabled=false end)
+	local shell=fxPart(Vector3.new(0.08,0.08,0.22),cam.CFrame*cf(0.45,-0.45,-1.2),rgb(200,160,60),Enum.Material.Metal,4,false)
+	shell.CanCollide=true
+	shell.AssemblyLinearVelocity=cam.CFrame.RightVector*12+Vector3.new(0,8,0)
+	if not auto then firing=false end
+end
+
+---------------- SERVER MESSAGES ----------------
+local hurtToken=0
+Net.OnClientEvent:Connect(function(kind,a,b,c,d,e)
+	if kind=="body" then
+		body=a
+		if body.state~="down" then giveUp.Visible=false end
+	elseif kind=="busy" then
+		busyUntil=os.clock()+b status.Text=a progBg.Visible=true prog.Size=UDim2.fromOffset(0,4)
+		if a=="RELOADING" then sound(C.Sounds.reload) end
+		Tween:Create(prog,TweenInfo.new(b,Enum.EasingStyle.Linear),{Size=UDim2.fromOffset(200,4)}):Play()
+		task.delay(b,function() progBg.Visible=false if status.Text==a then status.Text="" end end)
+	elseif kind=="hurt" then
+		hurtToken+=1 local t=hurtToken
+		injury.Text=a
+		if a~="NOTHING TO TREAT" then red.BackgroundTransparency=0.35 sound(C.Sounds.hit) end
+		task.delay(4,function() if t==hurtToken then injury.Text="" end end)
+	elseif kind=="marker" then
+		marker.Visible=true task.delay(0.12,function() marker.Visible=false end)
+	elseif kind=="shot" then
+		local model,origin,finish,normal,hit = a,b,c,d,e
+		if model~=plr.Character then
+			local g=model and model:FindFirstChild("Gun")
+			if g then
+				local f=fxPart(Vector3.new(0.5,0.5,0.5),g.CFrame*cf(0,0,-1.8),rgb(255,200,90),Enum.Material.Neon,0.05)
+				f.Shape=Enum.PartType.Ball
+				sound(C.Sounds.shot,g)
+			end
+			local d3=finish-origin
+			fxPart(Vector3.new(0.06,0.06,d3.Magnitude),CFrame.lookAt(origin+d3/2,finish),rgb(255,225,150),Enum.Material.Neon,0.04)
+		end
+		if normal and hit and hit.Anchored then
+			fxPart(Vector3.new(0.25,0.25,0.05),CFrame.lookAt(finish+normal*0.03,finish+normal),rgb(20,18,16),Enum.Material.Slate,20)
+		end
+	end
+end)
+
+---------------- PER FRAME ----------------
+local bob, sway, leanNow, stanceNow, knocked = 0, CFrame.new(), 0, 0, false
+Run:BindToRenderStep("Tactical", Enum.RenderPriority.Camera.Value+1, function(dt)
+	cam=workspace.CurrentCamera
+	if vm.Parent~=cam then vm.Parent=cam end
+	local char=plr.Character
+	local hum=char and char:FindFirstChildOfClass("Humanoid")
+	if not hum then return end
+	local ok = body.state=="ok"
+	local down = not ok
+	if body.state~=lastState then
+		if lastState=="dead" and ok then stance,lean,aiming,slot,auto=0,0,false,"Gun",true end
+		lastState=body.state firing=false
+	end
+	if firing and os.clock()-lastShot>=C.Gun.fireDelay then fire() end
+
+	-- movement
+	local legs = body.inj.LLeg or body.inj.RLeg
+	-- sprint: LeftShift, or push the thumbstick fully while standing and not shooting
+	local speed = ({14,7,3.5})[stance+1]
+	if (sprint or (UIS.TouchEnabled and hum.MoveDirection.Magnitude>0.98)) and stance==0 and not aiming and not firing and not legs then speed=21 end
+	if aiming then speed*=0.6 end
+	if legs then speed*=0.55 end
+	hum.WalkSpeed = down and 0 or speed
+	hum.UseJumpPower=true hum.JumpPower=0
+	if down then hum.PlatformStand=true knocked=true
+	elseif knocked then hum.PlatformStand=false hum:ChangeState(Enum.HumanoidStateType.GettingUp) knocked=false end
+
+	-- camera
+	local k = math.min(1,dt*10)
+	leanNow += ((ok and lean or 0)-leanNow)*k
+	stanceNow += ((down and 3.6 or ({0,1.7,3.4})[stance+1])-stanceNow)*k
+	hum.CameraOffset = Vector3.new(leanNow*1.6,-stanceNow,0)
+	cam.CFrame *= CFrame.Angles(0,0,-math.rad(leanNow*12 + (down and 35 or 0)))
+	cam.FieldOfView += ((aiming and ok and 48 or 72)-cam.FieldOfView)*k
+
+	-- viewmodel
+	if hum.MoveDirection.Magnitude>0.1 then bob += dt*speed*0.6 end
+	local b = CFrame.new(math.sin(bob)*0.04, math.abs(math.cos(bob))*0.04, 0)
+	if aiming then b=CFrame.new(math.sin(bob)*0.008,0,0) end
+	kick = math.max(0, kick-dt*14)
+	local base = aiming and CFrame.new(0,-0.23,-1.3) or CFrame.new(0.55,-0.6,-1.5)
+	if sprint or speed>=21 then base=base*CFrame.new(-0.2,-0.15,0)*CFrame.Angles(-0.3,0.7,0) end
+	if os.clock()<busyUntil and slot=="Gun" then base=base*CFrame.new(0,-0.25,0)*CFrame.Angles(0.3,0,0.6) end
+	if slot=="Knife" then
+		local s=math.clamp((os.clock()-knifeAt)/0.3,0,1)
+		base=base*CFrame.new(-math.sin(s*math.pi)*0.6,0,-math.sin(s*math.pi)*0.8)
+	end
+	sway = sway:Lerp(base, k)
+	local root = cam.CFrame*sway*b*CFrame.new(0,0,math.min(kick,1.5)*0.1)
+	for name,list in pairs(groups) do
+		local show = name==slot and ok
+		for _,v in ipairs(list) do
+			v[1].CFrame = show and root*v[2] or CFrame.new(0,-500,0)
+		end
+	end
+
+	-- HUD
+	local t=State.Time.Value
+	clock.Text=string.format("%d:%02d",t//60,t%60)
+	sA.Text=C.TeamA.name.."  "..State.A.Value
+	sB.Text=State.B.Value.."  "..C.TeamB.name
+	banner.Text=State.Msg.Value
+	bpm.Text=body.state=="dead" and "-- BPM" or (body.bpm.." BPM")
+	for name,f in pairs(limbs) do
+		local i=body.inj[name]
+		f.BackgroundColor3 = body.state=="dead" and rgb(40,40,40) or not i and rgb(220,230,240) or i.bleed>0 and rgb(220,50,40) or rgb(230,170,50)
+	end
+	for i,m in ipairs(magBars) do
+		local amt=(body.mags[i] or 0)/C.Gun.magSize
+		m[1].Size=UDim2.fromOffset(14,38*amt)
+		m[2].Thickness = i==body.mag and 2.5 or 1
+	end
+	for name,btn in pairs(slotButtons) do
+		btn.BackgroundColor3 = name==slot and rgb(200,215,235) or rgb(14,22,34)
+		btn.TextColor3 = name==slot and rgb(20,20,20) or Color3.new(1,1,1)
+		if body.items[name] then btn.Text=(name=="Medkit" and "Med kit" or name).."  "..body.items[name] end
+	end
+	dot.Visible = ok and not aiming
+	for _,btn in ipairs(buttons) do if btn~=giveUp then btn.Visible=ok end end
+
+	-- damage, unconscious, death
+	red.BackgroundTransparency = math.min(1, red.BackgroundTransparency+dt*0.8)
+	local dark = body.state=="dead" and 0 or body.state=="down" and 0.3 or 1-math.clamp((60-body.blood)/80,0,0.5)
+	black.BackgroundTransparency += (dark-black.BackgroundTransparency)*math.min(1,dt*(body.state=="dead" and 1.2 or 5))
+	for _,e in ipairs(edges) do e.BackgroundTransparency = ok and math.clamp(body.blood/100-0.35,0,0.65) or 0 end
+	if body.state=="down" then
+		status.Text="UNCONSCIOUS" progBg.Visible=true
+		prog.Size=UDim2.fromOffset(200*(1-body.down/C.DownTime),4)
+		giveUp.Visible = body.down <= C.DownTime-4
+		local list={} for _,i in pairs(body.inj) do table.insert(list,i.text) end
+		injury.Text=table.concat(list,"  |  ")
+	elseif status.Text=="UNCONSCIOUS" then status.Text="" progBg.Visible=false injury.Text="" end
+end)
+
+-- heartbeat when badly hurt
+task.spawn(function()
+	while true do
+		task.wait(60/math.max(body.bpm,60))
+		if body.blood<60 and body.state~="dead" then sound(C.Sounds.heartbeat) end
+	end
+end)
+]]></ProtectedString></Properties></Item></Item></Item></roblox>
