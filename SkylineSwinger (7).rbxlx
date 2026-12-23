@@ -1,0 +1,998 @@
+<roblox version="4"><Item class="Lighting"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item><Item class="Workspace"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool></Properties></Item><Item class="ServerScriptService"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script"><Properties><string name="Name">GameServer</string><ProtectedString name="Source"><![CDATA[
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+Players.CharacterAutoLoads = false
+
+local remote = Instance.new("RemoteEvent")
+remote.Name = "Pose"
+remote.Parent = RS
+
+local function part(size, cf, color, mat)
+	local p = Instance.new("Part")
+	p.Anchored, p.Size, p.CFrame, p.Color = true, size, cf, color
+	p.Material = mat or Enum.Material.Concrete
+	p.Parent = workspace
+	return p
+end
+
+-- City
+local Lighting = game:GetService("Lighting")
+local rng = Random.new(7)
+local built, problem = pcall(function()
+local rgb = Color3.fromRGB
+local life = Instance.new("Folder")
+life.Name = "Life"
+local M = Enum.Material
+
+local function decor(size, cf, color, mat, parent) -- looks only: never blocks webs or players
+	local p = part(size, cf, color, mat)
+	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, size.Magnitude > 20
+	if parent then p.Parent = parent end
+	return p
+end
+local function pick(t) return t[rng:NextInteger(1, #t)] end
+
+part(Vector3.new(1600, 4, 1600), CFrame.new(0, -2, 0), rgb(42, 43, 46), M.Asphalt)
+for n = -6, 5 do -- lane lines
+	local c = n * 110 + 55
+	decor(Vector3.new(0.6, 0.1, 1430), CFrame.new(c, 0.05, 0), rgb(235, 190, 60))
+	decor(Vector3.new(1430, 0.1, 0.6), CFrame.new(0, 0.06, c), rgb(235, 190, 60))
+end
+
+local styles = {
+	{wall = rgb(118,74,60), mat = M.Brick, trim = rgb(205,190,165), floor = 12, cols = 4},
+	{wall = rgb(62,82,98), mat = M.Glass, trim = rgb(175,185,195), floor = 14, cols = 6},
+	{wall = rgb(162,154,138), mat = M.Limestone, trim = rgb(110,100,85), floor = 13, cols = 5},
+	{wall = rgb(35,45,60), mat = M.Glass, trim = rgb(75,80,90), floor = 16, cols = 3},
+}
+
+local function tier(x, z, w, y0, h, st)
+	local core = part(Vector3.new(w, h, w), CFrame.new(x, y0 + h/2, z), st.wall, st.mat)
+	if st.mat == M.Glass then core.Reflectance = 0.18 end
+	local masonry = st.mat ~= M.Glass
+	for y = y0 + st.floor, y0 + h - 4, st.floor do
+		if masonry then -- rows of windows, some lit
+			for side = 0, 3 do
+				local turn = CFrame.new(x, y - st.floor/2, z) * CFrame.Angles(0, side * math.pi/2, 0)
+				local lit = rng:NextNumber() < 0.18
+				decor(Vector3.new(w - 6, st.floor * 0.5, 0.3), turn * CFrame.new(0, 0, w/2 + 0.1),
+					lit and rgb(150,128,92) or Color3.fromHSV(0.58, 0.3, rng:NextNumber(0.2, 0.34)), lit and M.SmoothPlastic or M.Glass)
+			end
+		end
+		decor(Vector3.new(w + 1, 0.8, w + 1), CFrame.new(x, y, z), st.trim)
+	end
+	for side = 0, 3 do -- pillars split the glass into separate windows
+		local turn = CFrame.new(x, y0 + h/2, z) * CFrame.Angles(0, side * math.pi/2, 0)
+		for k = 0, st.cols - 1 do
+			decor(Vector3.new(masonry and 1.8 or 0.5, h, 0.9), turn * CFrame.new(-w/2 + k * w/st.cols, 0, w/2), masonry and st.wall or st.trim, masonry and st.mat or M.Metal)
+		end
+	end
+	decor(Vector3.new(w + 2, 2, w + 2), CFrame.new(x, y0 + h - 0.7, z), st.trim)
+end
+
+local function roof(x, z, w, h)
+	for side = 0, 3 do -- parapet
+		local turn = CFrame.new(x, h + 2, z) * CFrame.Angles(0, side * math.pi/2, 0)
+		local long = side % 2 == 0
+		decor(Vector3.new(long and w + 2.6 or w + 1, long and 2.4 or 2.36, 0.8), turn * CFrame.new(0, 0, w/2 + 0.9), rgb(165,155,140), M.Concrete)
+	end
+	local q = w/4
+	decor(Vector3.new(9, 7, 7), CFrame.new(x - q, h + 4.5, z - q), rgb(120,80,65), M.Brick) -- stair hut
+	decor(Vector3.new(2.6, 4.5, 0.2), CFrame.new(x - q, h + 3.3, z - q + 3.6), rgb(50,55,60), M.Metal)
+	for k = 0, 1 do -- air conditioners with fans
+		local at = CFrame.new(x + q, h + 2.5, z + q - k * 8)
+		decor(Vector3.new(6, 3, 6), at, rgb(170,175,180), M.DiamondPlate)
+		decor(Vector3.new(0.4, 4, 4), at * CFrame.new(0, 1.7, 0) * CFrame.Angles(0, 0, math.pi/2), rgb(35,35,40), M.Metal).Shape = Enum.PartType.Cylinder
+		decor(Vector3.new(1, 5, 1), CFrame.new(x - q + k * 3, h + 3.5, z + q), rgb(110,115,120), M.CorrodedMetal)
+	end
+	local style = rng:NextInteger(1, 4)
+	if style == 1 then -- helipad
+		decor(Vector3.new(0.3, w/2, w/2), CFrame.new(x, h + 1.2, z) * CFrame.Angles(0, 0, math.pi/2), rgb(60,62,68), M.Concrete).Shape = Enum.PartType.Cylinder
+		for _, o in {{-3, 0, 1.2, 9}, {3, 0, 1.2, 9}, {0, 0, 5, 1.2}} do
+			decor(Vector3.new(o[3], 0.1, o[4]), CFrame.new(x + o[1], h + (o[1] == 0 and 1.5 or 1.45), z + o[2]), rgb(240,210,70))
+		end
+	elseif style == 2 then -- garden
+		for k = -1, 1 do
+			decor(Vector3.new(4, 1.5, 4), CFrame.new(x + k * 6, h + 1.7, z), rgb(100,70,50), M.WoodPlanks)
+			decor(Vector3.new(3.5, 3.5, 3.5), CFrame.new(x + k * 6, h + 3.8, z), rgb(70,130,60), M.Grass).Shape = Enum.PartType.Ball
+		end
+	elseif style == 3 then -- billboard
+		for _, k in {-7, 7} do decor(Vector3.new(0.8, 8, 0.8), CFrame.new(x + k, h + 5, z + q), rgb(70,70,75), M.Metal) end
+		decor(Vector3.new(20, 9, 0.6), CFrame.new(x, h + 13, z + q), Color3.fromHSV(rng:NextNumber(), 0.45, 0.5), M.SmoothPlastic)
+	end
+end
+
+local function building(x, z)
+	local st, w, h = pick(styles), rng:NextInteger(44, 60), rng:NextInteger(60, 200)
+	tier(x, z, w, 0, h, st)
+	for side = 0, 3 do -- ground floor shopfront and awning
+		local turn = CFrame.new(x, 0, z) * CFrame.Angles(0, side * math.pi/2, 0)
+		decor(Vector3.new(w - 8, 7, 0.4), turn * CFrame.new(0, 4.5, w/2 + 0.7), rgb(38,48,55), M.Glass).Reflectance = 0.15
+		decor(Vector3.new(w - 6, 0.4, 3), turn * CFrame.new(0, 8.8, w/2 + 2) * CFrame.Angles(math.rad(12), 0, 0),
+			pick({rgb(110,45,40), rgb(40,70,55), rgb(45,55,80), rgb(60,60,62)}), M.Fabric)
+	end
+	if rng:NextNumber() < 0.45 then -- setback tower
+		local extra = rng:NextInteger(30, 70)
+		w, h = w * 0.65, h + extra
+		tier(x, z, w, h - extra, extra, st)
+	end
+	roof(x, z, w, h - 0.7)
+	if rng:NextNumber() < 0.4 then
+		local tank = decor(Vector3.new(10, 9, 9), CFrame.new(x + w/4, h + 9, z - w/4) * CFrame.Angles(0, 0, math.pi/2), rgb(105,75,50), M.WoodPlanks)
+		tank.Shape = Enum.PartType.Cylinder
+		decor(Vector3.new(6, 4, 6), CFrame.new(x + w/4, h + 2, z - w/4), rgb(50,50,55), M.Metal)
+	elseif h > 150 then
+		decor(Vector3.new(0.8, 30, 0.8), CFrame.new(x, h + 15, z), rgb(180,180,185), M.Metal)
+		decor(Vector3.new(1.6, 1.6, 1.6), CFrame.new(x, h + 30, z), rgb(255,40,40), M.SmoothPlastic)
+	end
+end
+
+local function tree(x, z)
+	decor(Vector3.new(1, 6, 1), CFrame.new(x, 3.5, z), rgb(90,65,45), M.Wood)
+	for _, o in {{0, 9, 0, 6}, {2, 8, 1, 4.5}, {-2, 8.5, -1, 4.5}, {0, 11.5, 0.5, 4}, {-1, 8, 2, 3.5}} do
+		local shade = rng:NextInteger(75, 105)
+		decor(Vector3.one * o[4], CFrame.new(x + o[1], o[2], z + o[3]), rgb(shade * 0.65, shade, shade * 0.5), M.LeafyGrass).Shape = Enum.PartType.Ball
+	end
+end
+
+local function person(x, z)
+	local m = Instance.new("Model")
+	local shirt = Color3.fromHSV(rng:NextNumber(), 0.5, 0.7)
+	local torso = decor(Vector3.new(1.6, 1.8, 0.8), CFrame.new(0, 2.9, 0), shirt, M.Fabric, m)
+	decor(Vector3.new(1, 1, 1), CFrame.new(0, 4.3, 0), rgb(200,160,125), M.SmoothPlastic, m)
+	decor(Vector3.new(1.4, 2, 0.7), CFrame.new(0, 1, 0), rgb(40,45,60), M.Fabric, m)
+	m.PrimaryPart = torso
+	m:SetAttribute("Center", Vector3.new(x, 0.6, z))
+	m:SetAttribute("Offset", rng:NextNumber(0, 288))
+	m.Parent = life
+end
+
+for gx = -6, 6 do
+	for gz = -6, 6 do
+		local x, z = gx * 110, gz * 110
+		local park = gx == 0 and gz == 0
+		part(Vector3.new(84, 0.6, 84), CFrame.new(x, 0.3, z), park and rgb(86,108,66) or rgb(128,126,122), park and M.Grass or M.Pavement)
+		if not park then building(x, z) end
+		for _, o in {Vector2.new(-39,-39), Vector2.new(39,39)} do -- street lamps
+			decor(Vector3.new(0.6, 14, 0.6), CFrame.new(x + o.X, 7.6, z + o.Y), rgb(40,42,46), M.Metal)
+			decor(Vector3.new(2, 0.8, 2), CFrame.new(x + o.X, 14.8, z + o.Y), rgb(255,220,160), M.SmoothPlastic)
+		end
+		tree(x - 39, z + 20); tree(x + 39, z - 20)
+		if park then tree(-25, -25); tree(28, 22); tree(-22, 30) end
+		if math.abs(gx) < 4 and math.abs(gz) < 4 then person(x, z); person(x, z) end
+	end
+end
+
+for gx = -5, 5 do -- zebra crossings near the middle of town
+	for gz = -5, 5 do
+		for k = -4, 4 do
+			decor(Vector3.new(1.4, 0.08, 6), CFrame.new(gx * 110 + 55 + k * 2.6, 0.08, gz * 110 + 38), rgb(205,205,200))
+		end
+	end
+end
+
+for n = -6, 5 do -- traffic
+	for k = 0, 5 do
+		local m = Instance.new("Model")
+		local color = pick({rgb(240,190,40), rgb(240,190,40), rgb(215,220,225), rgb(160,40,40), rgb(35,60,110), rgb(30,30,34)})
+		local body = decor(Vector3.new(5.5, 2, 11), CFrame.new(0, 1.8, 0), color, M.Metal, m)
+		body.Reflectance = 0.15
+		decor(Vector3.new(5, 1.8, 5.5), CFrame.new(0, 3.6, 0.5), rgb(40,55,70), M.Glass, m)
+		for _, lx in {-1.8, 1.8} do
+			decor(Vector3.new(1, 0.5, 0.2), CFrame.new(lx, 2, -5.55), rgb(255,245,210), M.SmoothPlastic, m)
+			decor(Vector3.new(1, 0.5, 0.2), CFrame.new(lx, 2, 5.55), rgb(255,30,30), M.SmoothPlastic, m)
+			for _, lz in {-3.5, 3.5} do
+				decor(Vector3.new(0.8, 2, 2), CFrame.new(lx * 1.55, 1, lz), rgb(15,15,15), M.SmoothPlastic, m).Shape = Enum.PartType.Cylinder
+			end
+		end
+		m.PrimaryPart = body
+		local alongX = k % 2 == 0
+		m:SetAttribute("Lane", n * 110 + 55)
+		m:SetAttribute("AlongX", alongX)
+		m:SetAttribute("Dir", k % 4 < 2 and 1 or -1)
+		m:SetAttribute("Offset", k * 240 + rng:NextNumber(0, 80))
+		m.Parent = life
+	end
+end
+for f = 1, 10 do -- flocks of birds
+	local centre = Vector3.new(rng:NextInteger(-300, 300), rng:NextInteger(90, 220), rng:NextInteger(-300, 300))
+	for k = 1, 7 do
+		local m = Instance.new("Model")
+		m.Name = "Bird"
+		local body = decor(Vector3.new(0.5, 0.5, 1.6), CFrame.new(centre), rgb(45,45,52), M.SmoothPlastic, m)
+		for _, n in {"L", "R"} do decor(Vector3.new(1.6, 0.1, 0.7), CFrame.new(centre), rgb(70,70,80), M.SmoothPlastic, m).Name = n end
+		m.PrimaryPart = body
+		m:SetAttribute("Flock", centre)
+		m:SetAttribute("Offset", k * 0.13 + f)
+		m.Parent = life
+	end
+end
+life.Parent = workspace
+
+-- golden-hour lighting
+Lighting.ClockTime, Lighting.GeographicLatitude, Lighting.Brightness = 15.3, 35, 3
+Lighting.ExposureCompensation, Lighting.ShadowSoftness = -0.15, 0.15
+Lighting.OutdoorAmbient, Lighting.Ambient = rgb(115,118,125), rgb(45,45,48)
+Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = 1, 1
+local function fx(class, props)
+	local o = Instance.new(class)
+	for k, v in props do o[k] = v end
+	o.Parent = Lighting
+end
+fx("Atmosphere", {Density = 0.27, Haze = 1.2, Glare = 0, Color = rgb(199,205,212), Decay = rgb(110,120,135)})
+fx("Sky", {SunAngularSize = 11, StarCount = 0})
+fx("BloomEffect", {Intensity = 0.08, Size = 10, Threshold = 2.5})
+fx("SunRaysEffect", {Intensity = 0.02, Spread = 0.5})
+fx("ColorCorrectionEffect", {Contrast = 0.1, Saturation = -0.08})
+local clouds = Instance.new("Clouds")
+clouds.Cover, clouds.Density, clouds.Parent = 0.55, 0.4, workspace.Terrain
+
+end)
+if not built then warn("City failed to build: " .. tostring(problem)) end
+
+local function spawnHero(player)
+	if not player.Parent then return end
+	local ok, char = pcall(function()
+		local d = Players:GetHumanoidDescriptionFromUserId(player.UserId)
+		return Players:CreateHumanoidModelFromDescription(d, Enum.HumanoidRigType.R6)
+	end)
+	if not ok then
+		warn("Avatar failed to load: " .. tostring(char))
+		char = Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R6)
+	end
+	if not player.Parent then return end
+	char.Name = player.Name
+	local animate = char:FindFirstChild("Animate")
+	if animate then animate:Destroy() end
+	char:PivotTo(CFrame.new(rng:NextInteger(-20, 20), 6, rng:NextInteger(-20, 20)))
+	player.Character = char
+	char.Parent = workspace
+	char.HumanoidRootPart:SetNetworkOwner(player)
+	char.Humanoid.Died:Once(function()
+		task.wait(3)
+		spawnHero(player)
+	end)
+end
+
+Players.PlayerAdded:Connect(spawnHero)
+for _, p in Players:GetPlayers() do task.spawn(spawnHero, p) end
+
+remote.OnServerEvent:Connect(function(player, state, anchor)
+	local c = player.Character
+	if not c or type(state) ~= "string" or #state > 20 then return end
+	c:SetAttribute("State", state)
+	c:SetAttribute("Web", typeof(anchor) == "Vector3" and anchor or nil)
+end)
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript"><Properties><string name="Name">HeroClient</string><ProtectedString name="Source"><![CDATA[
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local Run = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local CAS = game:GetService("ContextActionService")
+
+local player = Players.LocalPlayer
+local remote = RS:WaitForChild("Pose")
+local camera = workspace.CurrentCamera
+
+local char, hum, root, gyro
+local state, anchor, length = "Idle", nil, 0
+local swingHeld, sprint = false, false
+local timer, lastJump, wallNormal, zipTarget = 0, 0, nil, nil
+local params = RaycastParams.new()
+params.FilterType = Enum.RaycastFilterType.Exclude
+
+local function setState(s)
+	if s == state then return end
+	state, timer = s, 0
+	remote:FireServer(s, anchor)
+	char:SetAttribute("State", s)
+	char:SetAttribute("Web", anchor)
+end
+
+local function free(on) -- take control away from the Humanoid
+	hum.PlatformStand = on
+	gyro.Enabled = on
+	if not on then hum:ChangeState(Enum.HumanoidStateType.Freefall) end
+end
+
+local function face(dir, up)
+	if dir.Magnitude > 0.1 and math.abs(dir.Unit:Dot(up or Vector3.yAxis)) < 0.99 then
+		gyro.CFrame = CFrame.lookAt(Vector3.zero, dir, up or Vector3.yAxis)
+	end
+end
+
+local boosted, side, launch = false, 1, false
+local carry, slide = nil, 0
+local function onGround()
+	return root.AssemblyLinearVelocity.Y < 5 and workspace:Raycast(root.Position, Vector3.new(0, -3.6, 0), params) ~= nil
+end
+
+local redirect = nil
+local function avoid(v, dt)
+	local flat = v * Vector3.new(1, 0, 1)
+	local speed = flat.Magnitude
+	if speed < 20 then return v end
+	for _, yaw in {0, 28, -28} do
+		local dir = CFrame.Angles(0, math.rad(yaw), 0):VectorToWorldSpace(flat.Unit)
+		local reach = math.clamp(speed * (yaw == 0 and 0.6 or 0.35), 14, 80)
+		local hit = workspace:Raycast(root.Position, dir * reach, params)
+		if hit and math.abs(hit.Normal.Y) < 0.2 then
+			local n = hit.Normal
+			local along = flat - n * flat:Dot(n)
+			if along.Magnitude < 5 then along = n:Cross(Vector3.yAxis) end
+			local near = 1 - hit.Distance / reach
+			flat = flat.Unit:Lerp((along.Unit + n * 0.4).Unit, math.min(dt * (2 + 9 * near), 1)).Unit * speed
+			if hit.Distance < 6 and flat:Dot(n) < 0 then flat -= n * flat:Dot(n) end
+		end
+	end
+	return flat + Vector3.new(0, v.Y, 0)
+end
+
+local function findAnchor()
+	local look = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
+	look = look.Magnitude > 0.1 and look.Unit or root.CFrame.LookVector
+	local best, score = nil, math.huge
+	local ideal = root.Position + look * 70 + Vector3.new(0, 70, 0) + look:Cross(Vector3.yAxis) * 20 * side
+	for _, yaw in {0, -25, 25, -50, 50, -80, 80} do
+		for _, pitch in {30, 45, 60, 75} do
+			local d = CFrame.Angles(0, math.rad(yaw), 0):VectorToWorldSpace(look)
+			local p = math.rad(pitch)
+			local hit = workspace:Raycast(root.Position, (d * math.cos(p) + Vector3.yAxis * math.sin(p)) * 250, params)
+			if hit and hit.Position.Y > root.Position.Y + 10 then
+				local s = (hit.Position - ideal).Magnitude
+				if s < score then best, score = hit.Position, s end
+			end
+		end
+	end
+	return best
+end
+
+local function startSwing()
+	local a = findAnchor()
+	if not a then return end
+	redirect = nil
+	anchor, length = a, (a - root.Position).Magnitude
+	if onGround() then root.AssemblyLinearVelocity += Vector3.new(0, 55, 0) end
+	free(true)
+	state = "" -- force resend for the new web
+	setState("Swing")
+	side, boosted = -side, false
+	local look = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
+	local v = root.AssemblyLinearVelocity
+	local out = (root.Position - a).Unit
+	local t = v - out * v:Dot(out)
+	if t:Dot(look) <= 0 then t = look - out * look:Dot(out) end
+	if t.Magnitude > 0.1 then
+		redirect = t.Unit * math.clamp(v.Magnitude, 75, 160)
+	end
+end
+
+local function release(boost)
+	if state ~= "Swing" then return end
+	anchor = nil
+	local v = root.AssemblyLinearVelocity
+	root.AssemblyLinearVelocity = v * 1.08 + Vector3.new(0, boost + 35 * math.clamp(v.Y / 80, 0, 1), 0)
+	local rise = v.Magnitude > 80 and v.Y / v.Magnitude or 0
+	if rise > 0.25 and rise < 0.65 then -- perfect release
+		root.AssemblyLinearVelocity += v.Unit * 25
+		setState("TrickP")
+	else
+		setState(v.Magnitude > 60 and ("Trick" .. math.random(1, 4)) or "Fall")
+	end
+end
+
+local function zip()
+	local hit = workspace:Raycast(camera.CFrame.Position, camera.CFrame.LookVector * 300, params)
+	if not hit then return end
+	launch = false
+	zipTarget = hit.Position + hit.Normal * 2 + Vector3.new(0, 2, 0)
+	anchor = hit.Position
+	free(true)
+	state = ""
+	setState("Zip")
+end
+
+local function jumpPressed()
+	if state == "Swing" then
+		release(45)
+	elseif state == "Wall" then
+		root.AssemblyLinearVelocity = wallNormal * 55 + Vector3.new(0, 55, 0)
+		setState("Trick1")
+	elseif state == "Zip" then
+		launch = true
+	elseif (state == "Fall" or state == "Jump" or state == "Dive" or state:find("Trick")) and not boosted then
+		boosted, carry = true, nil
+		local look = (camera.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
+		local speed = math.max(root.AssemblyLinearVelocity.Magnitude, 110)
+		root.AssemblyLinearVelocity = look * speed + Vector3.new(0, 30, 0)
+		setState("Dash")
+	end
+end
+
+UIS.JumpRequest:Connect(function()
+	local now = os.clock()
+	if root and now - lastJump > 0.2 then jumpPressed() end
+	lastJump = now
+end)
+
+local function bind(name, fn, ...)
+	CAS:BindAction(name, function(_, s)
+		if root and hum.Health > 0 then fn(s == Enum.UserInputState.Begin, s) end
+		return Enum.ContextActionResult.Sink
+	end, false, ...)
+end
+bind("Swing", function(down)
+	swingHeld = down
+	if down then startSwing() else release(20) end
+end, Enum.KeyCode.ButtonR2)
+bind("Zip", function(down) if down then zip() end end, Enum.KeyCode.E, Enum.KeyCode.ButtonL2)
+bind("Sprint", function(down) sprint = down end, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3)
+local function trick(down)
+	if down and not onGround() and state ~= "Swing" and state ~= "Zip" and state ~= "Wall" then
+		setState("Trick" .. math.random(1, 4))
+	end
+end
+bind("Trick", trick, Enum.KeyCode.F, Enum.KeyCode.ButtonX)
+
+local function swing(down)
+	if not root or hum.Health <= 0 then return end
+	swingHeld = down
+	if down then startSwing() else release(20) end
+end
+UIS.InputBegan:Connect(function(i, used)
+	if not used and i.UserInputType == Enum.UserInputType.MouseButton1 and UIS:GetLastInputType() ~= Enum.UserInputType.Touch then swing(true) end
+end)
+UIS.InputEnded:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1 and swingHeld then swing(false) end
+end)
+
+do
+	local pg = player:WaitForChild("PlayerGui")
+	local touch = UIS.TouchEnabled
+	if touch then pg.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor end
+	local gui = Instance.new("ScreenGui")
+	gui.Name, gui.ResetOnSpawn, gui.Parent = "Controls", false, pg
+	local shift = camera.ViewportSize.Y > 500 and Vector2.new(-60, -130) or Vector2.zero
+	local color = Color3.fromRGB(18, 24, 36)
+	local function stroke(b, size, x1, y1, x2, y2)
+		local f = Instance.new("Frame")
+		f.AnchorPoint, f.BorderSizePixel = Vector2.new(0.5, 0.5), 0
+		f.Position = UDim2.fromScale((x1 + x2) / 2, (y1 + y2) / 2)
+		f.Size = UDim2.fromOffset(Vector2.new(x2 - x1, y2 - y1).Magnitude * size + 2, 3)
+		f.Rotation = math.deg(math.atan2(y2 - y1, x2 - x1))
+		f.BackgroundColor3, f.Parent = Color3.new(1, 1, 1), b
+	end
+	local function ring(b, size, r, from, to)
+		for d = from, to - 45, 45 do
+			local a1, a2 = math.rad(d), math.rad(d + 45)
+			stroke(b, size, 0.5 + math.cos(a1) * r, 0.5 + math.sin(a1) * r, 0.5 + math.cos(a2) * r, 0.5 + math.sin(a2) * r)
+		end
+	end
+	local icons = {
+		swing = function(b, z)
+			for d = 0, 135, 45 do
+				local c, sn = math.cos(math.rad(d)) * 0.34, math.sin(math.rad(d)) * 0.34
+				stroke(b, z, 0.5 - c, 0.5 - sn, 0.5 + c, 0.5 + sn)
+			end
+			ring(b, z, 0.16, 0, 360)
+			ring(b, z, 0.28, 0, 360)
+		end,
+		zip = function(b, z)
+			stroke(b, z, 0.28, 0.72, 0.72, 0.28)
+			stroke(b, z, 0.72, 0.28, 0.46, 0.28)
+			stroke(b, z, 0.72, 0.28, 0.72, 0.54)
+		end,
+		dive = function(b, z)
+			for _, y in {0.28, 0.5} do
+				stroke(b, z, 0.28, y, 0.5, y + 0.22)
+				stroke(b, z, 0.5, y + 0.22, 0.72, y)
+			end
+		end,
+		trick = function(b, z)
+			ring(b, z, 0.27, 0, 270)
+			stroke(b, z, 0.5, 0.23, 0.38, 0.14)
+			stroke(b, z, 0.5, 0.23, 0.39, 0.34)
+		end,
+	}
+	local function button(icon, key, x, y, size, fn)
+		local b = Instance.new("TextButton")
+		b.Size = UDim2.fromOffset(size, size)
+		b.Position = UDim2.new(1, x + shift.X, 1, y + shift.Y)
+		b.Text, b.BackgroundColor3, b.BackgroundTransparency = "", color, 0.35
+		Instance.new("UICorner", b).CornerRadius = UDim.new(1, 0)
+		local edge = Instance.new("UIStroke", b)
+		edge.Color, edge.Thickness = Color3.fromRGB(80, 220, 235), 2
+		icons[icon](b, size)
+		if not touch then
+			local t = Instance.new("TextLabel", b)
+			t.Size, t.Position = UDim2.new(1, 0, 0, 16), UDim2.new(0, 0, 1, 2)
+			t.Text, t.TextColor3, t.BackgroundTransparency = key, Color3.new(1, 1, 1), 1
+			t.Font, t.TextSize, t.TextStrokeTransparency = Enum.Font.GothamBold, 13, 0.3
+		end
+		b.Parent = gui
+		local finger
+		b.InputBegan:Connect(function(i)
+			if i.UserInputType == Enum.UserInputType.Touch and not finger then
+				finger = i
+				fn(true, b)
+			end
+		end)
+		UIS.InputEnded:Connect(function(i)
+			if i == finger then
+				finger = nil
+				fn(false, b)
+			end
+		end)
+	end
+	button("swing", "CLICK", -110, -180, 80, swing)
+	button("zip", "E", -185, -100, 64, function(down) if down and root then zip() end end)
+	button("dive", "SHIFT", -205, -175, 60, function(down, b)
+		if down then
+			sprint = not sprint
+			b.BackgroundColor3 = sprint and Color3.fromRGB(230, 140, 30) or color
+		end
+	end)
+	button("trick", "F", -90, -250, 56, function(down) if root then trick(down) end end)
+
+	local dot = Instance.new("Frame") -- zip aim point
+	dot.AnchorPoint, dot.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+	dot.Size, dot.BorderSizePixel, dot.Parent = UDim2.fromOffset(6, 6), 0, gui
+
+	-- lens flare
+	local flare = Instance.new("ScreenGui")
+	flare.Name, flare.ResetOnSpawn, flare.IgnoreGuiInset, flare.DisplayOrder, flare.Parent = "Flare", false, true, -1, pg
+	local spots = {}
+	for _, v in {{0, 220, 0.82}, {0, 90, 0.6}, {0.45, 40, 0.8}, {0.8, 90, 0.9}, {1.25, 24, 0.7}, {1.6, 150, 0.93}} do
+		local f = Instance.new("Frame")
+		f.AnchorPoint, f.Size, f.BorderSizePixel = Vector2.new(0.5, 0.5), UDim2.fromOffset(v[2], v[2]), 0
+		f.BackgroundColor3 = v[1] > 0.5 and Color3.fromRGB(150, 200, 255) or Color3.fromRGB(255, 210, 150)
+		f.BackgroundTransparency, f.Visible, f.Parent = 1 - (1 - v[3]) * 0.45, false, flare
+		Instance.new("UICorner", f).CornerRadius = UDim.new(1, 0)
+		table.insert(spots, {f, v[1]})
+	end
+	local Lighting = game:GetService("Lighting")
+	Run:BindToRenderStep("Flare", Enum.RenderPriority.Camera.Value + 2, function()
+		local sunDir = Lighting:GetSunDirection()
+		local pos, onScreen = camera:WorldToViewportPoint(camera.CFrame.Position + sunDir * 500)
+		local show = onScreen and not workspace:Raycast(camera.CFrame.Position, sunDir * 1000, params)
+		local sun, mid = Vector2.new(pos.X, pos.Y), camera.ViewportSize / 2
+		for _, spot in spots do
+			spot[1].Visible = show and true or false
+			local p = sun:Lerp(mid, spot[2])
+			spot[1].Position = UDim2.fromOffset(p.X, p.Y)
+		end
+	end)
+end
+
+local function setup(c)
+	root = nil
+	char = c
+	hum = c:WaitForChild("Humanoid")
+	local r = c:WaitForChild("HumanoidRootPart")
+	params.FilterDescendantsInstances = {c}
+	local att = Instance.new("Attachment", r)
+	gyro = Instance.new("AlignOrientation")
+	gyro.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	gyro.Attachment0, gyro.Responsiveness, gyro.MaxTorque = att, 18, 1e7
+	gyro.Enabled, gyro.Parent = false, r
+	camera.CameraSubject = hum
+	state, anchor, swingHeld, root = "Idle", nil, false, r
+end
+player.CharacterAdded:Connect(setup)
+if player.Character then setup(player.Character) end
+
+Run.Heartbeat:Connect(function(dt)
+	if not root or hum.Health <= 0 then return end
+	timer += dt
+	local v = root.AssemblyLinearVelocity
+	local grounded = onGround()
+	if grounded then boosted = false end
+	local move = hum.MoveDirection
+	hum.WalkSpeed = sprint and 42 or 20
+	camera.FieldOfView += (70 + math.clamp((v.Magnitude - 40) / 3.2, 0, 36) - camera.FieldOfView) * math.min(dt * 4, 1)
+
+	if state == "Swing" or state == "Zip" or state == "Wall" then carry = nil end
+	if state == "Swing" then
+		local offset = root.Position - anchor
+		local dist, out = offset.Magnitude, offset.Unit
+		-- keep the bottom of the arc off the street
+		length = math.max(20, length - math.max(0, length - (anchor.Y - 12)) * dt * 4)
+		if dist > length then
+			if redirect and timer < 0.22 then v = v:Lerp(redirect, math.min(dt * 12, 1)) end
+			v -= out * math.max(0, v:Dot(out)) * math.min(dt * 16, 1)
+			v -= out * math.min((dist - length) * 4, 60)
+		end
+		v += Vector3.new(0, (v.Y < 0 and -85 or 30) * dt, 0) -- heavy drop, floaty rise
+		if v.Y < 0 and v.Magnitude > 1 then v += v.Unit * 40 * dt end
+		local flat = v * Vector3.new(1, 0, 1)
+		local want = camera.CFrame.LookVector * Vector3.new(1, 0, 1) + move * 0.8
+		if flat.Magnitude > 1 and want.Magnitude > 0.1 and flat.Unit:Dot(want.Unit) > -0.7 then
+			local dir = flat.Unit:Lerp(want.Unit, math.min(dt * 2.2, 1)).Unit
+			v = dir * flat.Magnitude + Vector3.new(0, v.Y, 0)
+		end
+		if v.Magnitude > 1 and v.Magnitude < 130 then v += v.Unit * 35 * dt end
+		if v.Magnitude > 170 then v = v.Unit * 170 end
+		if timer > 0.2 and workspace:Raycast(root.Position, Vector3.new(0, -9, 0), params) then
+			length = math.max(18, length - 45 * dt)
+			v += Vector3.new(0, 140 * dt, 0)
+		end
+		v = avoid(v, dt)
+		root.AssemblyLinearVelocity = v
+		face(v, -out)
+		if (timer > 0.4 and v.Y > 0 and offset:Dot(v) > 0 and out.Y > -0.48) or root.Position.Y > anchor.Y - 5 or (timer > 0.5 and grounded) then release(20) end
+	elseif state == "Zip" then
+		local d = zipTarget - root.Position
+		root.AssemblyLinearVelocity = d.Unit * 170
+		face(d)
+		if d.Magnitude < 8 or timer > 2 then
+			anchor = nil
+			local look = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
+			root.AssemblyLinearVelocity = launch and look.Unit * 140 + Vector3.new(0, 85, 0) or d.Unit * 30 + Vector3.new(0, 45, 0)
+			setState("Trick2")
+		end
+	elseif state == "Wall" then
+		local hit = workspace:Raycast(root.Position, -wallNormal * 5, params)
+		if not hit then -- reached the top or an edge
+			root.AssemblyLinearVelocity = -wallNormal * 25 + Vector3.new(0, 50, 0)
+			setState("Trick1")
+		else
+			local side = Vector3.yAxis:Cross(wallNormal)
+			local climb = -move:Dot(wallNormal)
+			local wallVel = (Vector3.yAxis * climb + side * move:Dot(side)) * (sprint and 60 or 30)
+			root.AssemblyLinearVelocity = wallVel - wallNormal * 4
+			face(wallVel.Magnitude > 2 and wallVel or Vector3.yAxis, wallNormal)
+			char:SetAttribute("WallMoving", wallVel.Magnitude > 2)
+			if grounded and climb < -0.3 then free(false) setState("Idle") end
+		end
+	else
+		local hit = move.Magnitude > 0.1 and workspace:Raycast(root.Position, move * 3.5, params)
+		if hit and math.abs(hit.Normal.Y) < 0.2 and (sprint or (not grounded and (v * Vector3.new(1, 0, 1)).Magnitude < 45)) then
+			wallNormal = hit.Normal
+			free(true)
+			setState("Wall")
+		elseif grounded and not (state:find("Trick") and timer < 0.2) then
+			if hum.PlatformStand then free(false) end
+			if carry and slide > 0 then -- run out the landing instead of stopping dead
+				slide -= dt
+				carry *= 1 - 1.5 * dt
+				root.AssemblyLinearVelocity = Vector3.new(carry.X, v.Y, carry.Z)
+			else
+				carry = nil
+			end
+			if state == "Fall" or state == "Dive" or state:find("Trick") then
+				setState("Land")
+			elseif state ~= "Land" or timer > 0.45 then
+				local speed = (v * Vector3.new(1, 0, 1)).Magnitude
+				setState(speed > 30 and "Sprint" or speed > 14 and "Run" or speed > 1 and "Walk" or "Idle")
+			end
+		elseif not grounded then
+			local h = v * Vector3.new(1, 0, 1)
+			if hum.PlatformStand then
+				if not carry or h.Magnitude < carry.Magnitude * 0.6 then carry = h end -- new flight, or we hit something
+				if carry.Magnitude > 1 and move.Magnitude > 0.1 and carry.Unit:Dot(move.Unit) > -0.7 then
+					carry = carry.Unit:Lerp(move.Unit, math.min(dt, 1)).Unit * carry.Magnitude
+				end
+				if not sprint then carry = avoid(carry, dt) end
+				local hang = math.abs(v.Y) < 35 and 90 * dt or 0
+				root.AssemblyLinearVelocity = Vector3.new(carry.X, math.max(v.Y + hang, -140), carry.Z)
+				v = root.AssemblyLinearVelocity
+				if state ~= "Dive" then face(carry) end
+			end
+			slide = 0.6
+			if sprint then
+				if state ~= "Dive" then free(true) setState("Dive") end
+				face(camera.CFrame.LookVector * Vector3.new(1, 0, 1))
+				root.AssemblyLinearVelocity = v - Vector3.new(0, 90 * dt, 0)
+			elseif state == "Dive" then
+				setState("Fall")
+			elseif (not state:find("Trick") or timer > 0.7) and (state ~= "Dash" or timer > 0.35) then
+				setState(v.Y > 5 and "Jump" or "Fall")
+			end
+			if swingHeld and timer > 0.35 and v.Y < -12 then startSwing() end
+		end
+	end
+end)
+
+local roll, lookedAt, zoom = 0, 0, 14
+UIS.InputChanged:Connect(function(i, used)
+	local t = i.UserInputType
+	if (t == Enum.UserInputType.Touch and not used)
+		or (t == Enum.UserInputType.MouseMovement and UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2))
+		or (i.KeyCode == Enum.KeyCode.Thumbstick2 and i.Position.Magnitude > 0.2) then
+		lookedAt = os.clock()
+	end
+end)
+Run:BindToRenderStep("SwingCam", Enum.RenderPriority.Camera.Value + 1, function(dt)
+	if not root then return end
+	local goal = 0
+	if state == "Swing" and anchor then
+		goal = camera.CFrame:PointToObjectSpace(anchor).X > 0 and -0.09 or 0.09
+	end
+	roll += (goal - roll) * math.min(dt * 4, 1)
+	hum.CameraOffset = hum.CameraOffset:Lerp(Vector3.new(0, state == "Swing" and 1.5 or 0, 0), math.min(dt * 4, 1))
+	local flat = root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+	if os.clock() - lookedAt > 1.2 and flat.Magnitude > 35 and state ~= "Wall" then
+		local look = camera.CFrame.LookVector
+		local turn = math.atan2(-flat.X, -flat.Z) - math.atan2(-look.X, -look.Z)
+		turn = math.atan2(math.sin(turn), math.cos(turn)) * math.min(dt * 1.6, 1)
+		local focus = camera.Focus.Position
+		camera.CFrame = CFrame.new(focus) * CFrame.Angles(0, turn, 0) * CFrame.new(-focus) * camera.CFrame
+	end
+	camera.CFrame *= CFrame.Angles(0, 0, roll)
+	zoom += (13 + math.clamp(root.AssemblyLinearVelocity.Magnitude / 11, 0, 13) - zoom) * math.min(dt * 2.5, 1)
+	player.CameraMaxZoomDistance = 400
+	player.CameraMinZoomDistance = zoom
+	player.CameraMaxZoomDistance = zoom
+end)
+
+-- Procedural R6 animations, run for every player so everyone sees them
+local A, sin, cos, pi = CFrame.Angles, math.sin, math.cos, math.pi
+local function R(fwd, out) return A(-(out or 0), 0, fwd) end
+local function L(fwd, out) return A(-(out or 0), 0, -fwd) end
+local function body(lean, roll, spin, up) return CFrame.new(0, 0, up or 0) * A(lean or 0, roll or 0, spin or 0) end
+
+local function pose(s, t, c, left)
+	-- returns root, neck, right arm, left arm, right leg, left leg
+	if s == "Walk" or s == "Run" or s == "Sprint" then
+		local f = s == "Walk" and 8 or s == "Run" and 12 or 16
+		local a = s == "Walk" and 0.6 or s == "Run" and 1 or 1.3
+		local w = sin(t * f) * a
+		return body(a * 0.25, 0, sin(t * f) * 0.1, math.abs(w) * 0.15), A(-a * 0.2, 0, 0), R(-w), L(w), R(w), L(-w)
+	elseif s == "Jump" then
+		return body(0.1), A(-0.2, 0, 0), R(2.6, 0.3), L(0.6, 0.5), R(1.1), L(-0.2)
+	elseif s == "Fall" then
+		local w = sin(t * 6) * 0.15
+		return body(0.2), A(0.2, 0, 0), R(0.5 + w, 1.5), L(0.5 - w, 1.5), R(0.5 - w, 0.2), L(-0.2 + w, 0.2)
+	elseif s == "Swing" then
+		local k = math.clamp(c.HumanoidRootPart.AssemblyLinearVelocity.Y / 60, -1, 1)
+		local lean, tilt, neck = -k * 0.7, sin(t * 2) * 0.15 + (left and -0.25 or 0.25), A(-0.3, 0, 0)
+		local b = math.clamp(k * 1.4 + 0.5, 0, 1) -- 0 = dropping, 1 = rising
+		local free = -1 + 2.2 * b -- free arm trails, then reaches
+		local front = -0.5 + 2.1 * b -- legs trail, then kick through
+		local back = -0.8 + 1.4 * b
+		if left then
+			return body(lean, tilt), neck, R(free, 0.9), L(3, 0.1), R(back, 0.15), L(front, 0.05)
+		end
+		return body(lean, tilt), neck, R(3, 0.1), L(free, 0.9), R(front, 0.05), L(back, 0.15)
+	elseif s == "Dive" then
+		return body(1.6, 0, t * 1.5), A(-1, 0, 0), R(-0.2, 0.15), L(-0.2, 0.15), R(0, 0.05), L(0, 0.05)
+	elseif s == "Zip" or s == "Dash" then
+		return body(1.3), A(-0.9, 0, 0), R(3.1), L(3.1), R(-0.3), L(0.4)
+	elseif s == "Wall" then
+		local w = c:GetAttribute("WallMoving") and sin(t * 14) or 0
+		return body(0.5, 0, 0, -0.6), A(-0.6, 0, 0), R(2 + w, 0.6), L(2 - w, 0.6), R(0.8 - w, 0.6), L(0.8 + w, 0.6)
+	elseif s == "Land" then
+		local p = math.min(t / 0.45, 1)
+		return body(p * 2 * pi, 0, 0, -sin(p * pi) * 1.2), A(0.3, 0, 0), R(1.4), L(1.4), R(1.5), L(1.5)
+	elseif s:find("Trick") then
+		local p = math.min(t / 0.7, 1)
+		local turn = (1 - cos(p * pi)) * pi
+		if s == "Trick1" then -- front flip tuck
+			return body(turn), A(0.4, 0, 0), R(1.2), L(1.2), R(1.8), L(1.8)
+		elseif s == "Trick2" then -- corkscrew
+			return body(0.3, 0, turn), A(0, 0, 0), R(0, 1.6), L(0, 1.6), R(0, 0.1), L(0.6)
+		elseif s == "Trick3" then -- barrel roll
+			return body(0.4, turn), A(0, 0, 0), R(3), L(-0.5, 0.4), R(1), L(-0.4)
+		end
+		return body(-turn), A(-0.4, 0, 0), R(2.8, 0.9), L(2.8, 0.9), R(-0.2, 0.7), L(-0.2, 0.7) -- back flip
+	end
+	local b = sin(t * 2) * 0.05
+	return body(0.05, 0, 0, b), A(-b, 0, sin(t * 0.7) * 0.3), R(0.1, 0.15 + b), L(0.1, 0.15 + b), R(0, 0.1), L(0, 0.1)
+end
+
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
+local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
+local function emitter(parent, texture, size, life, speed, rate)
+	local e = Instance.new("ParticleEmitter")
+	e.Texture, e.Lifetime, e.Speed = texture, NumberRange.new(life * 0.6, life), NumberRange.new(speed * 0.5, speed)
+	e.Size = NumberSequence.new(size, 0)
+	e.Transparency = NumberSequence.new(0.2, 1)
+	e.SpreadAngle, e.Rate, e.Enabled = Vector2.new(180, 180), rate, false
+	e.LightEmission, e.LightInfluence, e.Parent = 0, 1, parent
+	e.Transparency = NumberSequence.new(0.6, 1)
+	return e
+end
+local function attach(parent, pos)
+	local a = Instance.new("Attachment")
+	a.Position, a.Parent = pos, parent
+	return a
+end
+local function makeFx(c, hrp)
+	local fx = {trails = {}}
+	for _, name in {"Left Arm", "Right Arm", "Left Leg", "Right Leg"} do
+		local limb = c:FindFirstChild(name)
+		if limb then
+			local t = Instance.new("Trail")
+			t.Attachment0 = attach(limb, Vector3.new(0, -0.95, 0))
+			t.Attachment1 = attach(limb, Vector3.new(0, -1.05, 0))
+			t.Lifetime, t.LightEmission, t.LightInfluence, t.Enabled = 0.15, 0, 1, false
+			t.Transparency = NumberSequence.new(0.75, 1)
+			t.Color = ColorSequence.new(Color3.fromRGB(225, 230, 235))
+			t.Parent = hrp
+			table.insert(fx.trails, t)
+		end
+	end
+	local centre = attach(hrp, Vector3.zero)
+	fx.wind = emitter(centre, SMOKE, 0.2, 0.3, 10, 12)
+	fx.burst = emitter(centre, SPARK, 0.6, 0.4, 25, 0)
+	fx.dust = emitter(attach(hrp, Vector3.new(0, -2.8, 0)), SMOKE, 3, 0.7, 18, 25)
+	fx.splat = emitter(attach(workspace.Terrain, Vector3.zero), SMOKE, 2.5, 0.5, 14, 0)
+	c.Destroying:Once(function() fx.splat.Parent:Destroy() end)
+	return fx
+end
+
+local function line(p, a, b, w)
+	p.Size = Vector3.new(w, w, (b - a).Magnitude)
+	p.CFrame = CFrame.lookAt((a + b) / 2, b)
+	p.Transparency = 0.1
+end
+local function silk(parent)
+	local p = Instance.new("Part")
+	p.Anchored, p.CanCollide, p.CanQuery, p.CastShadow = true, false, false, false
+	p.Material, p.Color, p.Transparency, p.Parent = Enum.Material.SmoothPlastic, Color3.fromRGB(185, 188, 192), 1, parent
+	return p
+end
+-- built-in Roblox sounds; swap an id for any Toolbox audio you like
+local SOUNDS = {
+	shoot = {"rbxasset://sounds/swordslash.wav", 1.7, 0.6},
+	release = {"rbxasset://sounds/swordlunge.wav", 0.8, 0.5},
+	trick = {"rbxasset://sounds/action_jump.mp3", 1.3, 0.8},
+	land = {"rbxasset://sounds/action_jump_land.mp3", 0.9, 1},
+	wind = {"rbxasset://sounds/action_falling.mp3", 1, 0},
+}
+local function makeSounds(hrp)
+	local out = {}
+	for name, info in SOUNDS do
+		local snd = Instance.new("Sound")
+		snd.SoundId, snd.PlaybackSpeed, snd.Volume = info[1], info[2], info[3]
+		snd.RollOffMaxDistance, snd.Parent = 200, hrp
+		out[name] = snd
+	end
+	out.wind.Looped = true
+	out.wind:Play()
+	return out
+end
+local function wallWeb(d, c, from, at)
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	rp.FilterDescendantsInstances = {c}
+	local hit = workspace:Raycast(from, (at - from) * 1.1, rp)
+	local n = hit and hit.Normal or (from - at).Unit
+	local face = CFrame.lookAt(at + n * 0.3, at + n * 2)
+	local function point(i, r)
+		local ang = i / 8 * math.pi * 2
+		return face:PointToWorldSpace(Vector3.new(math.cos(ang) * r, math.sin(ang) * r, 0))
+	end
+	for i = 1, 8 do
+		line(d.net[i], face.Position, point(i, 5), 0.12)
+		for ring = 1, 3 do
+			line(d.net[ring * 8 + i], point(i, ring * 1.4), point(i + 1, ring * 1.4), 0.08)
+		end
+	end
+end
+
+local data = {}
+local life = workspace:WaitForChild("Life")
+Run.RenderStepped:Connect(function()
+	local now = workspace:GetServerTimeNow() % 100000
+	local eye = camera.CFrame.Position
+	for _, m in life:GetChildren() do
+		if not m.PrimaryPart then continue end
+		if m.Name == "Bird" then
+			local o = m:GetAttribute("Offset")
+			local a = now * 0.35 + o
+			local r = 35 + (o % 1) * 30
+			local pos = m:GetAttribute("Flock") + Vector3.new(math.cos(a) * r, math.sin(a * 3) * 4, math.sin(a) * r)
+			local cf = CFrame.lookAlong(pos, Vector3.new(-math.sin(a), 0, math.cos(a)))
+			local flap = math.sin(now * 11 + o * 20) * 0.7
+			m.PrimaryPart.CFrame = cf
+			local wl, wr = m:FindFirstChild("L"), m:FindFirstChild("R")
+			if wl and wr then
+				wl.CFrame = cf * CFrame.Angles(0, 0, -flap) * CFrame.new(-1, 0, 0)
+				wr.CFrame = cf * CFrame.Angles(0, 0, flap) * CFrame.new(1, 0, 0)
+			end
+			continue
+		end
+		local centre = m:GetAttribute("Center")
+		if centre then -- walk round the block
+			if (centre - eye).Magnitude > 300 then continue end
+			local d = (now * 5 + m:GetAttribute("Offset")) % 288
+			local side, t = math.floor(d / 72), d % 72 - 36
+			local turn = CFrame.Angles(0, -side * math.pi / 2, 0)
+			local pos = centre + turn:VectorToWorldSpace(Vector3.new(t, 0, -36))
+			local bob = math.abs(math.sin(now * 8 + side)) * 0.2
+			m:PivotTo(CFrame.lookAlong(pos + Vector3.new(0, 2.3 + bob, 0), turn.RightVector))
+		else
+			local dir, lane = m:GetAttribute("Dir"), m:GetAttribute("Lane")
+			local along = ((now * 35 + m:GetAttribute("Offset")) % 1400 - 700) * dir
+			local forward = m:GetAttribute("AlongX") and Vector3.new(dir, 0, 0) or Vector3.new(0, 0, dir)
+			local base = m:GetAttribute("AlongX") and Vector3.new(along, 1.8, lane) or Vector3.new(lane, 1.8, along)
+			m:PivotTo(CFrame.lookAlong(base + forward:Cross(Vector3.yAxis) * 6, forward))
+		end
+	end
+end)
+
+Run.PreSimulation:Connect(function(dt)
+	for _, p in Players:GetPlayers() do
+		local c = p.Character
+		local torso = c and c:FindFirstChild("Torso")
+		local hrp = c and c:FindFirstChild("HumanoidRootPart")
+		if not (torso and hrp) then continue end
+		local s = c:GetAttribute("State") or "Idle"
+		local d = data[c]
+		if not d then
+			d = {t = 0, s = s}
+			data[c] = d
+			local web = Instance.new("Part")
+			web.Anchored, web.CanCollide, web.CanQuery, web.Material = true, false, false, Enum.Material.SmoothPlastic
+			web.Color, web.Transparency, web.CastShadow, web.Parent = Color3.fromRGB(190, 192, 196), 1, false, c
+			d.web = web
+			d.fx = makeFx(c, hrp)
+			d.sfx = makeSounds(hrp)
+			d.strands, d.net = {}, {}
+			for i = 1, 3 do d.strands[i] = silk(c) end
+			for i = 1, 32 do d.net[i] = silk(c) end
+		end
+		local a = c:GetAttribute("Web")
+		if d.s ~= s or d.a ~= a then
+			local fx, sfx = d.fx, d.sfx
+			if a and (s == "Swing" or s == "Zip") then
+				sfx.shoot.PlaybackSpeed = 1.5 + math.random() * 0.4
+				sfx.shoot:Play()
+				wallWeb(d, c, hrp.Position, a)
+			elseif d.was == "Swing" then
+				sfx.release:Play()
+			end
+			if s:find("Trick") or s == "Dash" then sfx.trick:Play()
+			elseif s == "Land" then sfx.land:Play() end
+			d.was = s
+			if a and (s == "Swing" or s == "Zip") then -- web hits the wall
+				fx.splat.Parent.WorldPosition = a
+				fx.splat:Emit(18)
+			end
+			if s == "TrickP" then fx.burst:Emit(45)
+			elseif s == "Dash" or s == "Zip" then fx.burst:Emit(20)
+			elseif s == "Land" then fx.dust:Emit(35) end
+			d.s, d.a, d.t = s, a, 0
+			d.left = a ~= nil and s == "Swing" and hrp.CFrame:PointToObjectSpace(a).X < 0
+		end
+		d.t += dt
+		local joints = {hrp:FindFirstChild("RootJoint"), torso:FindFirstChild("Neck"), torso:FindFirstChild("Right Shoulder"),
+			torso:FindFirstChild("Left Shoulder"), torso:FindFirstChild("Right Hip"), torso:FindFirstChild("Left Hip")}
+		local target = {pose(s, d.t, c, d.left)}
+		local spinning = s:find("Trick") or s == "Land" or s == "Dive"
+		for i, j in joints do
+			d[i] = (spinning and i == 1) and target[i] or (d[i] or CFrame.identity):Lerp(target[i], math.min(dt * 10, 1))
+			j.Transform = d[i]
+		end
+		local speed = hrp.AssemblyLinearVelocity.Magnitude
+		d.sfx.wind.Volume = math.clamp((speed - 50) / 100, 0, 1)
+		for _, t in d.fx.trails do t.Enabled = false end -- trails looked like glowing strands
+		d.fx.wind.Enabled = speed > 90
+		d.fx.dust.Enabled = s == "Wall" and c:GetAttribute("WallMoving") == true
+		local arm = c:FindFirstChild(d.left and "Left Arm" or "Right Arm")
+		if a and arm and (s == "Swing" or s == "Zip") then
+			local hand = (arm.CFrame * CFrame.new(0, -1, 0)).Position
+			local tip = hand:Lerp(a, math.min(d.t / 0.12, 1)) -- web shoots out
+			d.web.Size = Vector3.new(0.15, 0.15, (tip - hand).Magnitude)
+			d.web.CFrame = CFrame.lookAt((tip + hand) / 2, a)
+			d.web.Transparency = 0
+			local axis = CFrame.lookAt(hand, a)
+			for i, p in d.strands do -- thin threads that fan out toward the wall
+				local ang = i * 2.094 + d.t * 2
+				local spread = axis.RightVector * math.cos(ang) + axis.UpVector * math.sin(ang)
+				line(p, hand, tip + spread * 0.7, 0.04)
+			end
+		else
+			d.web.Transparency = 1
+			for _, p in d.strands do p.Transparency = 1 end
+			if d.t > 1.5 then
+				for _, p in d.net do p.Transparency = 1 end
+			end
+		end
+	end
+	for c in data do
+		if not c.Parent then data[c] = nil end
+	end
+end)
+]]></ProtectedString></Properties></Item></Item></Item></roblox>
